@@ -1,0 +1,11 @@
+{
+  "name": "team-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Your team's API. Azure uses this file to build it with Node.js.",
+  "main": "chat/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {}
+}
