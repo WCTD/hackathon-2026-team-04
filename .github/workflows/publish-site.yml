@@ -17,6 +17,8 @@ concurrency:
 
 jobs:
   publish:
+    # The template repository has no website. Team repositories made from it do.
+    if: github.repository != 'WCTD/hackathon-2026-student-template'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
