@@ -1,0 +1,33 @@
+# Publishes this team's website to its Azure Static Web App on every push to main.
+# Don't put keys or passwords in this file or anywhere else in the repository.
+name: Publish team website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push replaces a publish that is still running.
+concurrency:
+  group: publish-site
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: /
+          # Your team's API. Azure builds and publishes this folder with the site.
+          api_location: api
+          # Plain HTML sites publish as they are. A React or Vite site needs this
+          # changed to its build folder, usually "dist" or "build".
+          output_location: .
