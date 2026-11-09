@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Demo</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+    textarea { width: 100%; box-sizing: border-box; padding: .5rem; font: inherit; }
+    button { margin-top: .5rem; padding: .5rem 1rem; font: inherit; cursor: pointer; }
+    #reply { margin-top: 1rem; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>AI Demo</h1>
+  <p>This page calls your team's API at <code>/api/chat</code>. Your AI key stays on the server, not in this page.</p>
+  <label for="message">Ask something</label>
+  <textarea id="message" rows="3" maxlength="2000"></textarea>
+  <button id="send">Send</button>
+  <p id="reply" role="status"></p>
+  <script>
+    const reply = document.getElementById('reply');
+    const send = document.getElementById('send');
+
+    send.addEventListener('click', async () => {
+      send.disabled = true;
+      reply.textContent = 'Thinking...';
+      try {
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: document.getElementById('message').value })
+        });
+        const data = await response.json();
+        reply.textContent = data.reply ?? data.error;
+      } catch {
+        reply.textContent = 'Something went wrong. Please try again.';
+      } finally {
+        send.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
