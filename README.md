@@ -30,7 +30,7 @@ Your website address is in the **About** panel at the top right of this page.
 
 If the check is red, select the run to read the error. Fix the problem and push again.
 
-**Your website is public. Your repository is not.** Anyone with the address can see the site, so don't publish personal information, such as home addresses, phone numbers, or private photos.
+**Your website and this repository are public.** Anyone can see your site and read your code, so don't publish personal information, such as home addresses, phone numbers, or private photos, and never commit your `wctd_` AI key or any password.
 
 ## Build AI into Your Website
 
