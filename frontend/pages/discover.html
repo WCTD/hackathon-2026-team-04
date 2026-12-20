@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discover Scholarships | ScholarGo</title>
+    <link rel="stylesheet" href="../css/style.css?v=20261219u7">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body class="page-discover">
+    <header>
+        <div class="logo">ScholarGo</div>
+        <nav></nav>
+    </header>
+
+    <main id="main-content" class="page-container">
+        <section class="page-header discover-hero">
+            <span class="hero-eyebrow">Global Eligibility Engine • 197 Countries</span>
+            <h1>Discover Scholarships Matched to Your Profile</h1>
+            <p>
+                Filter opportunities by education level, destination, funding type, and grading scale without conflating percentages, percentiles, 10-pt CGPA, or 4.0 GPA.
+            </p>
+        </section>
+
+        <section class="discover-command-shell" aria-label="Scholarship search and filters">
+            <div id="prefillProfileBar" class="notice-banner is-info discover-banner-row" hidden>
+                <span id="prefillProfileText">Your saved student profile is ready to pre-fill this search form.</span>
+                <button type="button" id="prefillProfileBtn" class="secondary-btn btn-sm">Fill From Saved Profile</button>
+            </div>
+
+            <div id="intlModeNotice" class="notice-banner is-info discover-banner-row" hidden>
+                <span>
+                    <strong>International Student Mode:</strong> India-specific fields (State, course, Class 12 percentage/percentile, INR income, CGPA/GATE, Indian categories) are tucked away automatically.
+                </span>
+                <button type="button" id="toggleIndiaCriteriaBtn" class="secondary-btn btn-sm">Show India-specific criteria</button>
+            </div>
+
+            <form id="scholarshipForm" novalidate>
+                <div class="discover-command-bar">
+                    <div class="command-search-wrap">
+                        <label for="search_query" class="sr-only">Keyword Search</label>
+                        <span class="command-search-icon" aria-hidden="true">⌕</span>
+                        <input id="search_query" type="text" maxlength="100" placeholder="Search by scholarship, university, STEM, merit, country...">
+                    </div>
+
+                    <div class="command-quick-select">
+                        <label for="level" class="sr-only">Education Level</label>
+                        <select id="level" aria-label="Education Level">
+                            <option value="">All Levels</option>
+                            <option value="school">School (Class 1–12)</option>
+                            <option value="undergraduate">Undergraduate (UG)</option>
+                            <option value="postgraduate">Postgraduate (PG)</option>
+                            <option value="diploma">Diploma / Polytechnic</option>
+                        </select>
+                    </div>
+
+                    <div class="command-quick-select">
+                        <label for="destination_country" class="sr-only">Study Destination Country</label>
+                        <select id="destination_country" aria-label="Study Destination Country">
+                            <option value="">Any Destination</option>
+                        </select>
+                    </div>
+
+                    <div class="command-quick-select">
+                        <label for="funding_type_filter" class="sr-only">Funding Coverage Type</label>
+                        <select id="funding_type_filter" aria-label="Funding Coverage Type">
+                            <option value="">Any Funding</option>
+                            <option value="fully_funded">Fully Funded</option>
+                            <option value="partially_funded">Partially Funded</option>
+                            <option value="tuition_only">Tuition Only</option>
+                            <option value="stipend_only">Stipend Only</option>
+                            <option value="grant">Grant</option>
+                            <option value="varies">Varies by Award</option>
+                        </select>
+                    </div>
+
+                    <div class="command-quick-select">
+                        <label for="sort_select" class="sr-only">Sort Results By</label>
+                        <select id="sort_select" aria-label="Sort Results By">
+                            <option value="relevance">Sort: Best Fit</option>
+                            <option value="name">Sort: Name (A–Z)</option>
+                            <option value="deadline">Sort: Earliest Deadline</option>
+                            <option value="amount_desc">Sort: Highest Award</option>
+                        </select>
+                    </div>
+
+                    <div class="command-actions">
+                        <button type="button" id="openFiltersDrawerBtn" class="secondary-btn drawer-trigger-btn" aria-expanded="false" aria-controls="advancedCriteriaSection">
+                            <span>Filters</span>
+                            <span id="activeFiltersCountBadge" class="filter-count-badge" hidden>0</span>
+                        </button>
+                        <button type="submit" id="searchButton" class="primary-btn">Find Matches</button>
+                        <button type="button" id="resetFiltersBtn" class="btn-subtle">Reset Filters</button>
+                    </div>
+                </div>
+
+                <div id="activeFilterChips" class="active-filter-chips" aria-live="polite" hidden></div>
+
+                <!-- Slide-Over / Collapsible Filters Drawer (retains #advancedCriteriaSection inside #scholarshipForm) -->
+                <div id="filtersDrawerBackdrop" class="drawer-backdrop" hidden></div>
+                <aside id="advancedCriteriaSection" class="filters-drawer" role="dialog" aria-modal="true" aria-labelledby="filtersDrawerTitle" hidden>
+                    <div class="drawer-header">
+                        <div>
+                            <h2 id="filtersDrawerTitle">Refine Eligibility &amp; Global Criteria</h2>
+                            <p class="field-hint">Granular filters adjust deterministic eligibility matching and catalogue scope.</p>
+                        </div>
+                        <button type="button" id="closeFiltersDrawerBtn" class="btn-subtle btn-sm" aria-label="Close filters drawer">Close ✕</button>
+                    </div>
+
+                    <div class="drawer-body">
+                        <section class="drawer-group">
+                            <h3 class="drawer-group-title">Citizenship, Region &amp; Provider Scope</h3>
+                            <div class="form-grid">
+                                <div class="form-field">
+                                    <label for="citizenship_country">Citizenship Country</label>
+                                    <select id="citizenship_country">
+                                        <option value="">Any / Not specified</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="residence_country">Country of Residence</label>
+                                    <select id="residence_country">
+                                        <option value="">Any / Not specified</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="indian_citizen">Indian Citizen?</label>
+                                    <select id="indian_citizen">
+                                        <option value="">Not specified</option>
+                                        <option value="yes">Yes</option>
+                                        <option value="no">No (Outside India)</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="region_filter">Geographic Region</label>
+                                    <select id="region_filter">
+                                        <option value="">All Regions</option>
+                                        <option value="Asia">Asia</option>
+                                        <option value="Europe">Europe</option>
+                                        <option value="Americas">Americas</option>
+                                        <option value="Oceania">Oceania</option>
+                                        <option value="Africa">Africa</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="provider_country">Provider Country</label>
+                                    <select id="provider_country">
+                                        <option value="">All Provider Countries</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="provider_sector">Sector (Gov vs Private)</label>
+                                    <select id="provider_sector">
+                                        <option value="">All Sectors</option>
+                                        <option value="government">Government &amp; Public Institutions</option>
+                                        <option value="private">Private Foundations, Corporate &amp; Non-Profit</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="provider_type">Provider Category</label>
+                                    <select id="provider_type">
+                                        <option value="">All Provider Categories</option>
+                                        <option value="national_government">National Government</option>
+                                        <option value="state_provincial_government">State / Provincial Government</option>
+                                        <option value="government_ministry">Government Ministry / Department</option>
+                                        <option value="public_university">Public University</option>
+                                        <option value="private_university">Private University</option>
+                                        <option value="private_foundation">Private Foundation</option>
+                                        <option value="corporate_programme">Corporate Scholarship Programme</option>
+                                        <option value="nonprofit">Non-Profit Organisation</option>
+                                        <option value="international_org">International Organisation</option>
+                                        <option value="research_institution">Research Institution</option>
+                                        <option value="charitable_trust">Charitable Trust</option>
+                                        <option value="other">Other Verified Provider</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="application_status_filter">Cycle Availability</label>
+                                    <select id="application_status_filter">
+                                        <option value="">All Active Cycles</option>
+                                        <option value="open">Open</option>
+                                        <option value="upcoming">Upcoming</option>
+                                        <option value="date_unverified">Annual Cycle / Rolling</option>
+                                        <option value="closed">Closed</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="drawer-group">
+                            <h3 class="drawer-group-title">Award Currency &amp; Value Range</h3>
+                            <div class="form-grid">
+                                <div class="form-field">
+                                    <label for="currency_filter">Award Currency</label>
+                                    <select id="currency_filter">
+                                        <option value="">Any Currency</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="min_award">Minimum Award Amount</label>
+                                    <input id="min_award" type="number" min="0" step="100" placeholder="e.g., 5000">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="max_award">Maximum Award Amount</label>
+                                    <input id="max_award" type="number" min="0" step="100" placeholder="e.g., 50000">
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="drawer-group">
+                            <h3 class="drawer-group-title">Academic Grading &amp; Background Criteria</h3>
+                            <div class="form-grid">
+                                <div class="form-field">
+                                    <label for="gpa_value">4.0 GPA Scale (0–4.0)</label>
+                                    <input id="gpa_value" type="number" min="0" max="4" step="0.01" placeholder="e.g., 3.7 (no auto-conversion)">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="study_mode">Mode of Study</label>
+                                    <select id="study_mode">
+                                        <option value="">Not specified</option>
+                                        <option value="regular">Regular / Full-Time</option>
+                                        <option value="distance">Distance / Online</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="gender">Gender</label>
+                                    <select id="gender">
+                                        <option value="">Not specified</option>
+                                        <option value="female">Female</option>
+                                        <option value="male">Male</option>
+                                        <option value="other">Other</option>
+                                        <option value="prefer_not_to_say">Prefer not to say</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="disability_percent">Benchmark Disability (%)</label>
+                                    <input id="disability_percent" type="number" min="0" max="100" step="1" placeholder="0–100">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="special_circumstance">Special Circumstance</label>
+                                    <select id="special_circumstance">
+                                        <option value="">Not specified</option>
+                                        <option value="none">None</option>
+                                        <option value="orphan">Orphan</option>
+                                        <option value="covid_bereaved">Parent Loss (COVID-19)</option>
+                                        <option value="martyr_ward">Armed Forces / Police Martyr Ward</option>
+                                        <option value="critical_parental_condition">Critical Parental Medical Condition</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-field india-criterion">
+                                    <label for="state">State / Union Territory (India)</label>
+                                    <input id="state" type="text" maxlength="100" placeholder="e.g., Delhi, Uttar Pradesh">
+                                </div>
+
+                                <div class="form-field india-criterion">
+                                    <label for="course">Course / Field of Study</label>
+                                    <input id="course" type="text" maxlength="120" placeholder="e.g., B.Tech, Computer Science">
+                                </div>
+
+                                <div class="form-field india-criterion">
+                                    <label for="income">Annual Family Income (INR ₹)</label>
+                                    <input id="income" type="number" min="0" step="1000" placeholder="e.g., 250000">
+                                </div>
+
+                                <div class="form-field india-criterion">
+                                    <label for="percentage">Class 12 Percentage (0–100%)</label>
+                                    <input id="percentage" type="number" min="0" max="100" step="0.01" placeholder="Percentage only">
+                                </div>
+
+                                <div class="form-field india-criterion">
+                                    <label for="board_percentile">Class 12 Board Percentile (0–100)</label>
+                                    <input id="board_percentile" type="number" min="0" max="100" step="0.01" placeholder="Percentile only">
+                                </div>
+
+                                <div class="form-field india-criterion">
+                                    <label for="renewal_percentage">Latest Annual Exam Renewal (%)</label>
+                                    <input id="renewal_percentage" type="number" min="0" max="100" step="0.01" placeholder="Renewal check only">
+                                </div>
+
+                                <div class="form-field india-criterion">
+                                    <label for="cgpa">Undergraduate CGPA (0–10 Scale)</label>
+                                    <input id="cgpa" type="number" min="0" max="10" step="0.01" placeholder="e.g., 8.5">
+                                </div>
+
+                                <div class="form-field india-criterion">
+                                    <label for="gate_score">GATE Score (0–1000)</label>
+                                    <input id="gate_score" type="number" min="0" max="1000" step="1" placeholder="e.g., 650">
+                                </div>
+
+                                <div class="form-field india-criterion">
+                                    <label for="study_year">Current Year of Study</label>
+                                    <input id="study_year" type="number" min="1" max="8" step="1" placeholder="e.g., 1, 2">
+                                </div>
+
+                                <div class="form-field india-criterion">
+                                    <label for="receives_other_scholarship">Receiving Another Scholarship?</label>
+                                    <select id="receives_other_scholarship">
+                                        <option value="">Not specified</option>
+                                        <option value="no">No</option>
+                                        <option value="yes">Yes</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-field india-criterion">
+                                    <label for="category">Social / Reserve Category</label>
+                                    <select id="category">
+                                        <option value="">Not specified</option>
+                                        <option value="general">General / Unreserved</option>
+                                        <option value="sc">SC</option>
+                                        <option value="st">ST</option>
+                                        <option value="obc">OBC</option>
+                                        <option value="ebc">EBC</option>
+                                        <option value="dnt">DNT</option>
+                                        <option value="ews">EWS</option>
+                                        <option value="minority">Minority</option>
+                                        <option value="other">Other</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="drawer-footer">
+                        <button type="button" id="drawerResetBtn" class="btn-subtle">Reset All</button>
+                        <button type="button" id="drawerApplyBtn" class="primary-btn">Apply Filters</button>
+                    </div>
+                </aside>
+            </form>
+        </section>
+
+        <section class="discover-results-section" aria-label="Scholarship search results">
+            <div class="discover-results-toolbar">
+                <div id="discoverSummaryBanner" class="notice-banner is-info discover-summary-pill" aria-live="polite">Loading scholarship catalogue...</div>
+                <div class="view-switcher" role="group" aria-label="Results layout view">
+                    <button type="button" id="viewGridBtn" class="view-switch-btn is-active" aria-pressed="true">Grid</button>
+                    <button type="button" id="viewListBtn" class="view-switch-btn" aria-pressed="false">List</button>
+                </div>
+            </div>
+
+            <div id="results" class="scholarships-grid"></div>
+
+            <div id="paginationBar" class="card pagination-bar" hidden>
+                <span id="paginationInfo" class="field-hint">Page 1 of 1</span>
+                <div class="pagination-actions">
+                    <button type="button" id="prevPageBtn" class="btn-subtle btn-sm">← Previous Page</button>
+                    <button type="button" id="nextPageBtn" class="btn-subtle btn-sm">Next Page →</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="discover-portals-section" aria-labelledby="portalsHeading">
+            <div class="section-intro-row">
+                <div>
+                    <h2 id="portalsHeading">Official Aggregator &amp; Portal Directories</h2>
+                    <p class="field-hint">External official directories where students can inspect additional schemes and notifications.</p>
+                </div>
+            </div>
+            <div id="discoveryPortals" class="feature-grid"></div>
+        </section>
+
+        <div id="compareTrayBar" class="compare-tray-bar" hidden>
+            <span id="compareTrayCount">0 scholarships selected for comparison</span>
+            <div class="compare-tray-actions">
+                <button type="button" id="compareTrayClear" class="btn-subtle btn-sm">Clear</button>
+                <a href="compare.html" id="compareTrayGo" class="primary-btn btn-sm">Open Side-by-Side Comparison →</a>
+            </div>
+        </div>
+    </main>
+
+    <!-- Slide-Over Scholarship Detail Drawer -->
+    <div id="schDetailDrawerBackdrop" class="drawer-backdrop" hidden></div>
+    <aside id="schDetailDrawer" class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="schDetailTitle" hidden>
+        <div class="drawer-header">
+            <div class="detail-drawer-head-meta">
+                <div id="schDetailBadges" class="badge-row"></div>
+                <h2 id="schDetailTitle">Scholarship Overview</h2>
+                <p id="schDetailSubtitle" class="field-hint"></p>
+            </div>
+            <button type="button" id="schDetailCloseBtn" class="btn-subtle btn-sm" aria-label="Close scholarship drawer">Close ✕</button>
+        </div>
+        <div id="schDetailBody" class="drawer-body"></div>
+        <div id="schDetailFooter" class="drawer-footer"></div>
+    </aside>
+
+    <!-- Reusable Accessible Modal Dialog for Explain / Documents / Verification History / Report Issue -->
+    <div id="detailModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle" hidden>
+        <div class="modal-panel">
+            <div class="modal-header">
+                <h2 id="detailModalTitle">Scholarship Details</h2>
+                <button type="button" id="detailModalClose" class="btn-subtle btn-sm" aria-label="Close dialog">Close ✕</button>
+            </div>
+            <div id="detailModalBody"></div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-inner">
+            <p>Verify eligibility rules and closing dates directly on the official provider website before applying.</p>
+            <div class="footer-links">
+                <a href="about.html">About &amp; Memorial</a>
+                <a href="compare.html">Compare</a>
+                <a href="donate.html">Donate (Demo)</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/config.js?v=20261216a"></script>
+    <script src="../js/app.js?v=20261219u5"></script>
+    <script src="../js/navigation.js?v=20261217p2"></script>
+    <script defer src="../js/ui-motion.js?v=20261219u3"></script>
+    <script src="../js/discover.js?v=20261219u1"></script>
+</body>
+</html>

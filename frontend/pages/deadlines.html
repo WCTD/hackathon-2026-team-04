@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deadlines &amp; In-App Reminders | ScholarGo</title>
+    <link rel="stylesheet" href="../css/style.css?v=20261219u7">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body class="page-deadlines">
+    <header>
+        <div class="logo">ScholarGo</div>
+        <nav></nav>
+    </header>
+
+    <main id="main-content" class="page-container">
+        <section class="page-header">
+            <span class="hero-eyebrow">Timezone-Aware Schedule Rail</span>
+            <h1>Deadlines &amp; Timezone-Aware Exam Calendar</h1>
+            <p>
+                Track application windows and entrance exam dates in their original timezone and your preferred display timezone.
+                Annual cycle windows without exact fixed dates never display synthetic countdowns.
+            </p>
+        </section>
+
+        <section class="stats-row" aria-label="Deadline catalogue summary">
+            <div class="stat-card">
+                <div class="stat-value" id="dlTotalCount">--</div>
+                <div class="stat-label">Tracked Schemes &amp; Exams</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="dlOpenCount">--</div>
+                <div class="stat-label">Verified Open / Upcoming</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="dlUnverifiedCount">--</div>
+                <div class="stat-label">Date Unverified (Check Portal)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="dlClosedCount">--</div>
+                <div class="stat-label">Closed Cycle</div>
+            </div>
+        </section>
+
+        <section class="editorial-toolbar" aria-label="Deadline calendar controls">
+            <div class="form-grid form-grid-align-end">
+                <div class="form-field">
+                    <label for="displayTimezoneSelect">Display Timezone (IANA)</label>
+                    <select id="displayTimezoneSelect"></select>
+                </div>
+                <div class="form-field">
+                    <label for="dlTypeFilter">Item Type</label>
+                    <select id="dlTypeFilter">
+                        <option value="all">Scholarships &amp; Exams</option>
+                        <option value="scholarship">Scholarships Only</option>
+                        <option value="exam">Exams Only</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label for="dlStatusFilter">Cycle Status</label>
+                    <select id="dlStatusFilter">
+                        <option value="all">All Statuses</option>
+                        <option value="open">Listed Open</option>
+                        <option value="upcoming">Listed Upcoming</option>
+                        <option value="date_unverified">Date Unverified</option>
+                        <option value="closed">Closed</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <section class="editorial-band" aria-labelledby="inAppRemindersHeading">
+            <div class="editorial-split-intro">
+                <div>
+                    <h2 id="inAppRemindersHeading">Your In-App Reminders</h2>
+                    <p class="field-hint">Reminders appear inside ScholarGo when signed in (no external SMS/email spam).</p>
+                </div>
+            </div>
+            <div id="remindersContainer" class="reminders-strip-list">Loading reminder state...</div>
+        </section>
+
+        <section class="editorial-band" aria-label="Deadline items">
+            <h2 class="timeline-section-heading">Catalogue Deadlines &amp; Exam Windows</h2>
+            <div id="deadlinesGrid" class="timeline-rail"></div>
+        </section>
+    </main>
+
+    <div id="reminderModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reminderModalTitle" hidden>
+        <div class="modal-panel">
+            <div class="modal-header">
+                <h2 id="reminderModalTitle">Set In-App Reminder</h2>
+                <button type="button" id="reminderModalClose" class="btn-subtle btn-sm">Close ✕</button>
+            </div>
+            <form id="reminderForm" class="form-grid" novalidate>
+                <div class="form-field form-field-full">
+                    <label for="remDateTimeInput">Reminder Date &amp; Time</label>
+                    <input id="remDateTimeInput" type="datetime-local" required>
+                </div>
+                <div class="form-field form-field-full">
+                    <label for="remTzSelect">Reminder Timezone</label>
+                    <select id="remTzSelect"></select>
+                </div>
+                <div class="form-field form-field-full">
+                    <label for="remNoteInput">Personal Note (Optional, max 300 chars)</label>
+                    <input id="remNoteInput" type="text" maxlength="300" placeholder="e.g., Prepare transcripts before cutoff">
+                </div>
+                <div class="form-field-full inline-form-actions">
+                    <button type="submit" class="primary-btn">Save In-App Reminder</button>
+                    <span id="remFormStatus" class="field-hint"></span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-inner">
+            <p>Verify eligibility rules and closing dates directly on the official provider website before applying.</p>
+            <div class="footer-links">
+                <a href="about.html">About &amp; Memorial</a>
+                <a href="compare.html">Compare</a>
+                <a href="donate.html">Donate (Demo)</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/config.js?v=20261216a"></script>
+    <script src="../js/app.js?v=20261219u5"></script>
+    <script src="../js/navigation.js?v=20261217p2"></script>
+    <script defer src="../js/ui-motion.js?v=20261219u3"></script>
+    <script src="../js/deadlines.js?v=20261219u1"></script>
+</body>
+</html>

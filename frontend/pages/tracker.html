@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Application Tracker | ScholarGo</title>
+    <link rel="stylesheet" href="../css/style.css?v=20261219u7">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body class="page-tracker">
+    <header>
+        <div class="logo">ScholarGo</div>
+        <nav></nav>
+    </header>
+
+    <main id="main-content" class="page-container">
+        <section class="page-header">
+            <span class="hero-eyebrow">Self-Reported Milestone Rail</span>
+            <h1>Self-Reported Application Tracker</h1>
+            <p>
+                Track your application progress and prepare source-backed document checklists along a unified milestone timeline.
+                ScholarGo never submits external applications or collects identity document uploads.
+            </p>
+        </section>
+
+        <div class="notice-banner is-info">
+            External submissions must always be completed on the official scholarship portal. All statuses and checklists recorded here are self-reported tools for your personal organization.
+        </div>
+
+        <section class="editorial-toolbar" aria-label="Tracker filters">
+            <div class="form-grid form-grid-align-end">
+                <div class="form-field">
+                    <label for="statusFilter">Filter by Self-Reported Status</label>
+                    <select id="statusFilter">
+                        <option value="">All Statuses</option>
+                        <option value="interested">Interested</option>
+                        <option value="preparing">Preparing</option>
+                        <option value="submitted">Submitted</option>
+                        <option value="under_review">Under Review</option>
+                        <option value="awarded">Awarded</option>
+                        <option value="not_awarded">Not Awarded</option>
+                        <option value="withdrawn">Withdrawn</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label for="sortApplications">Sort Order</label>
+                    <select id="sortApplications">
+                        <option value="updated">Recently Updated</option>
+                        <option value="deadline">Earliest Deadline</option>
+                        <option value="name">Alphabetical</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <div id="trackerStatusBanner" class="notice-banner is-info tracker-status-banner" aria-live="polite">Checking account status...</div>
+        <div id="trackerList" class="tracker-rail"></div>
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <p>Verify eligibility rules and closing dates directly on the official provider website before applying.</p>
+            <div class="footer-links">
+                <a href="about.html">About &amp; Memorial</a>
+                <a href="compare.html">Compare</a>
+                <a href="donate.html">Donate (Demo)</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/config.js?v=20261216a"></script>
+    <script src="../js/app.js?v=20261219u5"></script>
+    <script src="../js/navigation.js?v=20261217p2"></script>
+    <script defer src="../js/ui-motion.js?v=20261219u3"></script>
+    <script src="../js/tracker.js?v=20261219u1"></script>
+</body>
+</html>

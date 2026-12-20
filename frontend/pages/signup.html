@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | ScholarGo</title>
+    <link rel="stylesheet" href="../css/style.css?v=20261219u7">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body class="page-auth page-signup" data-auth-page="signup">
+    <header>
+        <div class="logo">ScholarGo</div>
+        <nav></nav>
+    </header>
+
+    <main id="main-content" class="page-container auth-page-main">
+        <div class="auth-shell">
+            <section class="auth-card" aria-labelledby="signupPageHeading">
+                <div class="auth-header">
+                    <img src="../images/brand/scholargo-logo-midnight.png" alt="ScholarGo" class="auth-brand-logo" decoding="async">
+                    <span class="hero-eyebrow">Privacy-First Student Registration</span>
+                    <h1 id="signupPageHeading">Create your ScholarGo account</h1>
+                    <p class="auth-subtitle">
+                        Discover verified global scholarships, track deadlines, and save your eligibility profile on your terms.
+                    </p>
+                </div>
+
+                <div id="authGlobalStatus" class="notice-banner is-info" aria-live="polite" hidden></div>
+
+                <!-- Primary Registration Form -->
+                <form id="registerForm" class="stack-form" novalidate>
+                    <div class="form-field">
+                        <label for="registerName">Full Name</label>
+                        <input id="registerName" type="text" required minlength="2" maxlength="100" autocomplete="name" placeholder="Ananya Rao">
+                    </div>
+
+                    <div class="form-field">
+                        <label for="registerEmail">Email Address</label>
+                        <input id="registerEmail" type="email" required maxlength="254" autocomplete="email" placeholder="student@university.edu">
+                    </div>
+
+                    <div class="form-field">
+                        <label for="registerPassword">Password (10+ characters)</label>
+                        <div class="password-field-wrap">
+                            <input id="registerPassword" type="password" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="At least 10 characters">
+                            <button type="button" class="password-toggle-btn" data-toggle-password="registerPassword" aria-label="Show password" aria-pressed="false">Show</button>
+                        </div>
+                        <div class="password-strength-wrap" aria-live="polite">
+                            <div class="password-strength-track">
+                                <span id="passwordStrengthFill" class="password-strength-fill"></span>
+                            </div>
+                            <span id="passwordStrengthLabel" class="field-hint">Use at least 10 characters with letters, numbers, or symbols.</span>
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="registerConfirmPassword">Confirm Password</label>
+                        <div class="password-field-wrap">
+                            <input id="registerConfirmPassword" type="password" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="Re-enter your password">
+                            <button type="button" class="password-toggle-btn" data-toggle-password="registerConfirmPassword" aria-label="Show password" aria-pressed="false">Show</button>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="registerSubmitBtn" class="primary-btn full-width-btn">Create Student Account</button>
+                    <p id="registerFeedback" class="field-hint auth-feedback-line" aria-live="polite"></p>
+                </form>
+
+                <div class="auth-divider" role="separator"><span>Or sign up with</span></div>
+
+                <div id="socialAuthGrid" class="social-auth-grid" data-auth-mode="signup" aria-label="Social sign-up providers"></div>
+                <p id="socialProviderStatus" class="field-hint auth-provider-status" aria-live="polite"></p>
+
+                <div class="auth-footer-switch">
+                    Already have an account?
+                    <a href="login.html" id="switchToLoginLink">Sign in →</a>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <p>Verify eligibility rules and closing dates directly on the official provider website before applying.</p>
+            <div class="footer-links">
+                <a href="about.html">About &amp; Memorial</a>
+                <a href="donate.html">Donate (Demo)</a>
+                <a href="impact.html">Impact</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/config.js?v=20261217mf3"></script>
+    <script src="../js/app.js?v=20261219u5"></script>
+    <script src="../js/navigation.js?v=20261217p2"></script>
+    <script defer src="../js/ui-motion.js?v=20261219u3"></script>
+    <script src="../js/auth.js?v=20261217p2"></script>
+</body>
+</html>

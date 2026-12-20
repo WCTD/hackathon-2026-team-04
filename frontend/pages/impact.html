@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Public Impact &amp; Equity Analytics | ScholarGo</title>
+    <link rel="stylesheet" href="../css/style.css?v=20261219u7">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body class="page-impact">
+    <header>
+        <div class="logo">ScholarGo</div>
+        <nav></nav>
+    </header>
+
+    <main id="main-content" class="page-container">
+        <section class="page-header">
+            <span class="hero-eyebrow">Live Catalogue Telemetry &amp; UNESCO SDG 4 / 10 Alignment</span>
+            <h1>Public Impact, Global Reach &amp; Equity Analytics</h1>
+            <p>
+                Real aggregate metrics queried directly from ScholarGo's SQLite database alongside 2026 global higher-education equity benchmarks.
+                Zero student PII or synthetic beneficiary numbers are displayed.
+            </p>
+        </section>
+
+        <div id="impactPrivacyBanner" class="notice-banner is-info">Loading privacy &amp; methodology disclosure...</div>
+
+        <section class="stats-row" aria-label="Core catalogue and usage metrics">
+            <div class="stat-card">
+                <div class="stat-value" id="impActiveSchemes">--</div>
+                <div class="stat-label">Active Catalogue Scholarships</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="impVerifiedSources">--</div>
+                <div class="stat-label">Records with Official HTTPS Source Refs</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="impRecordedReview">--</div>
+                <div class="stat-label">Records with Recorded Source/Date Checks</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="impVerifiedOpenDates">--</div>
+                <div class="stat-label">Verified Open / Upcoming Dates</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="impCrossBorder">--</div>
+                <div class="stat-label">Confirmed Cross-Border Eligibility</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="impManualCountryCheck">--</div>
+                <div class="stat-label">Manual Country Verification Required</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="impArchivedSchemes">--</div>
+                <div class="stat-label">Archived Historical Records</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="impCountriesCovered">--</div>
+                <div class="stat-label">Countries Covered in Catalogue</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="impRegisteredAccounts">--</div>
+                <div class="stat-label">Registered Accounts (Sign-Ups)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="impSavedTotal">--</div>
+                <div class="stat-label">Saved Bookmarks</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="impTrackedTotal">--</div>
+                <div class="stat-label">Self-Reported Tracked Applications</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="impReportsResolved">--</div>
+                <div class="stat-label">Reports Resolved / Total</div>
+            </div>
+        </section>
+
+        <section class="impact-filter-toolbar" aria-label="Interactive chart scope filter">
+            <div class="impact-filter-copy">
+                <h2>Interactive Catalogue Visualizations</h2>
+                <p class="field-hint" id="impactScopeSummary">Aggregating live catalogue coverage across domestic and global opportunities.</p>
+            </div>
+            <div class="impact-scope-tabs" role="tablist" aria-label="Filter analytics scope">
+                <button type="button" class="scope-tab-btn is-active" data-impact-scope="all" role="tab" aria-selected="true">All Opportunities</button>
+                <button type="button" class="scope-tab-btn" data-impact-scope="domestic" role="tab" aria-selected="false">Domestic (India)</button>
+                <button type="button" class="scope-tab-btn" data-impact-scope="international" role="tab" aria-selected="false">International / Cross-Border</button>
+            </div>
+        </section>
+
+        <section id="impactWorldMapSection" class="editorial-band global-map-band" aria-labelledby="impactWorldMapHeading">
+            <div class="editorial-split-intro">
+                <div>
+                    <span class="hero-eyebrow">Geographic Footprint</span>
+                    <h2 id="impactWorldMapHeading">Global Scholarship Coverage Map</h2>
+                </div>
+                <p class="editorial-lead">
+                    Interactive view of active host and destination coverage across live database records. Select any illuminated country to open pre-filtered results in Discover.
+                </p>
+            </div>
+            <div id="impactWorldMapMount" class="world-map-mount"></div>
+        </section>
+
+        <section class="impact-charts-grid" aria-label="Data visualizations">
+            <article class="card impact-chart-card">
+                <div class="chart-card-header">
+                    <div>
+                        <span class="chart-eyebrow">Chart 1 • Geographic Reach</span>
+                        <h3>Global &amp; Domestic Scholarship Reach</h3>
+                    </div>
+                    <span class="badge badge-info" id="chartReachBadge">Top Countries</span>
+                </div>
+                <p class="field-hint">Top provider countries by active scholarships, highlighting domestic vs. cross-border distribution.</p>
+                <div id="chartReachSvg" class="chart-canvas-host"></div>
+            </article>
+
+            <article class="card impact-chart-card">
+                <div class="chart-card-header">
+                    <div>
+                        <span class="chart-eyebrow">Chart 2 • Academic Pathways</span>
+                        <h3>Education Level Accessibility</h3>
+                    </div>
+                    <span class="badge badge-info" id="chartEduBadge">All Levels</span>
+                </div>
+                <p class="field-hint">Distribution across School, Undergraduate, Postgraduate, PhD / Doctoral, and Vocational / Diploma streams.</p>
+                <div id="chartEducationSvg" class="chart-canvas-host"></div>
+            </article>
+
+            <article class="card impact-chart-card">
+                <div class="chart-card-header">
+                    <div>
+                        <span class="chart-eyebrow">Chart 3 • Financial Relief</span>
+                        <h3>Funding Coverage &amp; Inequality Relief</h3>
+                    </div>
+                    <span class="badge badge-info" id="chartFundingBadge">Coverage Mix</span>
+                </div>
+                <p class="field-hint">Share of Full-Ride, Tuition Waiver, Stipend / Allowance, and Partial / Need-Based grants.</p>
+                <div id="chartFundingSvg" class="chart-canvas-host"></div>
+            </article>
+
+            <article class="card impact-chart-card">
+                <div class="chart-card-header">
+                    <div>
+                        <span class="chart-eyebrow">Chart 4 • Annual Cycle Calendar</span>
+                        <h3>12-Month Listed 2027 Deadline Distribution</h3>
+                    </div>
+                    <span class="badge badge-info" id="chartDeadlineBadge">2027 Cycle</span>
+                </div>
+                <p class="field-hint">Monthly spread of listed 2027 cycle dates across January–December 2027 (confirm unverified dates on official portals).</p>
+                <div id="chartDeadlineSvg" class="chart-canvas-host"></div>
+            </article>
+
+            <article class="card impact-chart-card">
+                <div class="chart-card-header">
+                    <div>
+                        <span class="chart-eyebrow">Chart 5 • Disciplines</span>
+                        <h3>Academic Field &amp; Stream Coverage</h3>
+                    </div>
+                    <span class="badge badge-info" id="chartFieldsBadge">7 Streams</span>
+                </div>
+                <p class="field-hint">Catalogue support across Interdisciplinary, STEM &amp; Engineering, Humanities, Business, Medicine, and Arts.</p>
+                <div id="chartFieldsSvg" class="chart-canvas-host"></div>
+            </article>
+
+            <article class="card impact-chart-card">
+                <div class="chart-card-header">
+                    <div>
+                        <span class="chart-eyebrow">Chart 6 • UNESCO 2026 SDG 4 &amp; 10</span>
+                        <h3>SDG Equity Benchmark Comparison</h3>
+                    </div>
+                    <span class="badge badge-info">Global vs. ScholarGO</span>
+                </div>
+                <p class="field-hint">Global tertiary access &amp; transparency baselines (UNESCO / OECD reference) vs. ScholarGO's open catalogue coverage.</p>
+                <div id="chartSdgSvg" class="chart-canvas-host"></div>
+            </article>
+
+            <article class="card impact-chart-card impact-chart-wide">
+                <div class="chart-card-header">
+                    <div>
+                        <span class="chart-eyebrow">Chart 7 • Live Platform Funnel</span>
+                        <h3>Student Journey &amp; Readiness Funnel</h3>
+                    </div>
+                    <span class="badge badge-ok" id="chartFunnelBadge">Live Telemetry</span>
+                </div>
+                <p class="field-hint">End-to-end progression from Discovered Opportunities → Bookmarked → Document-Ready Checklists → Tracked Applications.</p>
+                <div id="chartFunnelSvg" class="chart-canvas-host"></div>
+            </article>
+        </section>
+
+        <section class="editorial-band impact-breakdown-band">
+            <div class="editorial-asymmetric-split">
+                <div class="editorial-col-main">
+                    <h2>Global Catalogue Status &amp; Provider Breakdown</h2>
+                    <p id="impCurrenciesLine" class="field-hint"></p>
+                    <div class="editorial-principles-accordion">
+                        <details open>
+                            <summary>By Date Verification Level</summary>
+                            <div id="impVerificationLevelList"></div>
+                        </details>
+                        <details open>
+                            <summary>By Record Status</summary>
+                            <div id="impRecordStatusList"></div>
+                        </details>
+                        <details open>
+                            <summary>By Geographic Region</summary>
+                            <div id="impRegionList"></div>
+                        </details>
+                        <details>
+                            <summary>By Provider Category</summary>
+                            <div id="impProviderTypeList"></div>
+                        </details>
+                    </div>
+                </div>
+
+                <div class="editorial-col-aside">
+                    <h2>Self-Reported Application Statuses</h2>
+                    <p id="impChecklistLine" class="field-hint"></p>
+                    <div id="impTrackerBreakdownList"></div>
+                    <p id="impApprovedReviewsLine" class="field-hint impact-reviews-note"></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="editorial-band impact-sdg-section">
+            <h2>Intended UN SDG Alignment</h2>
+            <div id="impSdgGrid" class="editorial-pillars"></div>
+            <p id="impMethodologyNote" class="notice-banner impact-methodology-note"></p>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <p>Verify eligibility rules and closing dates directly on the official provider website before applying.</p>
+            <div class="footer-links">
+                <a href="about.html">About &amp; Memorial</a>
+                <a href="compare.html">Compare</a>
+                <a href="donate.html">Donate (Demo)</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/config.js?v=20261216a"></script>
+    <script src="../js/app.js?v=20261219u5"></script>
+    <script src="../js/navigation.js?v=20261217p2"></script>
+    <script defer src="../js/ui-motion.js?v=20261219u3"></script>
+    <script src="../js/impact-charts.js?v=20261217mf"></script>
+    <script src="../js/world-map.js?v=20261219u3"></script>
+    <script src="../js/impact.js?v=20261217p4"></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In | ScholarGo</title>
+    <link rel="stylesheet" href="../css/style.css?v=20261219u7">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body class="page-auth page-login" data-auth-page="login">
+    <header>
+        <div class="logo">ScholarGo</div>
+        <nav></nav>
+    </header>
+
+    <main id="main-content" class="page-container auth-page-main">
+        <div class="auth-shell">
+            <section class="auth-card" aria-labelledby="loginPageHeading">
+                <div class="auth-header">
+                    <img src="../images/brand/scholargo-logo-midnight.png" alt="ScholarGo" class="auth-brand-logo" decoding="async">
+                    <span class="hero-eyebrow">Student &amp; Reviewer Access</span>
+                    <h1 id="loginPageHeading">Welcome back to ScholarGo</h1>
+                    <p class="auth-subtitle">
+                        Sign in to access saved scholarships, tracked application checklists, and timezone-aware reminders.
+                    </p>
+                </div>
+
+                <div id="authGlobalStatus" class="notice-banner is-info" aria-live="polite" hidden></div>
+
+                <!-- Pending Password-Verified OAuth Account Link -->
+                <section id="oauthLinkCard" class="auth-subpanel" hidden aria-labelledby="oauthLinkHeading">
+                    <h2 id="oauthLinkHeading" class="card-heading-flush">Confirm Password to Link Social Account</h2>
+                    <p id="oauthLinkInfo" class="field-hint">
+                        An existing ScholarGo account matches your verified email. Enter your ScholarGo password once to securely link this provider.
+                    </p>
+                    <form id="oauthLinkForm" class="stack-form" novalidate>
+                        <div class="form-field">
+                            <label for="oauthLinkPassword">Existing ScholarGo Password</label>
+                            <div class="password-field-wrap">
+                                <input id="oauthLinkPassword" type="password" required autocomplete="current-password">
+                                <button type="button" class="password-toggle-btn" data-toggle-password="oauthLinkPassword" aria-label="Show password" aria-pressed="false">Show</button>
+                            </div>
+                        </div>
+                        <button type="submit" id="oauthLinkSubmitBtn" class="primary-btn full-width-btn">Verify Password &amp; Link Account</button>
+                        <p id="oauthLinkFeedback" class="field-hint" aria-live="polite"></p>
+                    </form>
+                </section>
+
+                <!-- Primary Email / Password Sign-In -->
+                <form id="loginForm" class="stack-form" novalidate>
+                    <div class="form-field">
+                        <label for="loginEmail">Email Address</label>
+                        <input id="loginEmail" type="email" required autocomplete="email" placeholder="student@university.edu">
+                    </div>
+
+                    <div class="form-field">
+                        <label for="loginPassword">Password</label>
+                        <div class="password-field-wrap">
+                            <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Enter your password">
+                            <button type="button" class="password-toggle-btn" data-toggle-password="loginPassword" aria-label="Show password" aria-pressed="false">Show</button>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="loginSubmitBtn" class="primary-btn full-width-btn">Sign In</button>
+                    <p id="loginFeedback" class="field-hint auth-feedback-line" aria-live="polite"></p>
+                </form>
+
+                <div class="auth-divider" role="separator"><span>Or continue with</span></div>
+
+                <div id="socialAuthGrid" class="social-auth-grid" data-auth-mode="login" aria-label="Social sign-in providers"></div>
+                <p id="socialProviderStatus" class="field-hint auth-provider-status" aria-live="polite"></p>
+
+                <div class="auth-footer-switch">
+                    New to ScholarGo?
+                    <a href="signup.html" id="switchToSignupLink">Create an account →</a>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <p>Verify eligibility rules and closing dates directly on the official provider website before applying.</p>
+            <div class="footer-links">
+                <a href="about.html">About &amp; Memorial</a>
+                <a href="donate.html">Donate (Demo)</a>
+                <a href="impact.html">Impact</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/config.js?v=20261217mf3"></script>
+    <script src="../js/app.js?v=20261219u5"></script>
+    <script src="../js/navigation.js?v=20261217p2"></script>
+    <script defer src="../js/ui-motion.js?v=20261219u3"></script>
+    <script src="../js/auth.js?v=20261217p2"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+
+services:
+  - type: web
+    name: scholargo-staging
+    runtime: python
+    plan: free
+
+    buildCommand: pip install -r backend/requirements.txt && python backend/seed_reviewer_demo.py
+
+    startCommand: PYTHONPATH=backend gunicorn --workers 1 --threads 4 --bind 0.0.0.0:$PORT app:app
+
+    healthCheckPath: /api/ready
+
+    envVars:
+      - key: SCHOLARGO_ENV
+        value: production
+
+      - key: SCHOLARGO_SERVE_FRONTEND
+        value: "1"
+
+      - key: SCHOLARGO_COOKIE_SECURE
+        value: "1"
+
+      - key: SCHOLARGO_TRUST_PROXY
+        value: "1"
+
+      - key: SCHOLARGO_TRUST_PROXY_HOPS
+        value: "1"
+
+      - key: SCHOLARGO_DATABASE
+        value: database/scholargo_reviewer_demo.db
+
+      - key: SCHOLARGO_SECRET_KEY
+        generateValue: true
+
+      - key: SCHOLARGO_ALLOWED_ORIGINS
+        sync: false
+
+      - key: SCHOLARGO_FRONTEND_ORIGIN
+        sync: false
+
+      - key: GEMINI_API_KEY
+        sync: false
+
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+
+      - key: GOOGLE_REDIRECT_URI
+        sync: false

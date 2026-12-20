@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saved Scholarships | ScholarGo</title>
+    <link rel="stylesheet" href="../css/style.css?v=20261219u7">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body class="page-saved">
+    <header>
+        <div class="logo">ScholarGo</div>
+        <nav></nav>
+    </header>
+
+    <main id="main-content" class="page-container">
+        <section class="page-header">
+            <span class="hero-eyebrow">Bookmarked Shortlist</span>
+            <h1>Saved Scholarships</h1>
+            <p>Review bookmarked opportunities in a clean continuous strip, compare options side-by-side, inspect document readiness, or add them to your Application Tracker.</p>
+        </section>
+
+        <div id="savedStatusBanner" class="notice-banner is-info" aria-live="polite">Checking account status...</div>
+        <div id="savedGrid" class="saved-strip-list"></div>
+    </main>
+
+    <div id="savedModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="savedModalTitle" hidden>
+        <div class="modal-panel">
+            <div class="modal-header">
+                <h2 id="savedModalTitle">Document Readiness</h2>
+                <button type="button" id="savedModalClose" class="btn-subtle btn-sm">Close ✕</button>
+            </div>
+            <div id="savedModalBody"></div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-inner">
+            <p>Verify eligibility rules and closing dates directly on the official provider website before applying.</p>
+            <div class="footer-links">
+                <a href="about.html">About &amp; Memorial</a>
+                <a href="compare.html">Compare</a>
+                <a href="donate.html">Donate (Demo)</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/config.js?v=20261216a"></script>
+    <script src="../js/app.js?v=20261219u5"></script>
+    <script src="../js/navigation.js?v=20261217p2"></script>
+    <script defer src="../js/ui-motion.js?v=20261219u3"></script>
+    <script src="../js/saved.js?v=20261219u1"></script>
+</body>
+</html>

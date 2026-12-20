@@ -1,0 +1,105 @@
+SCHOLARGO — TERMS OF SERVICE, USER AGREEMENT & PRIVACY POLICY
+Effective Date: December 17, 2026
+Platform: ScholarGo Global & Indian Scholarship Discovery Platform
+
+========================================================================
+PART 1: USER AGREEMENT & TERMS OF SERVICE (TOS)
+========================================================================
+
+1. Acceptance of Terms
+By accessing or using ScholarGo (including Discovery, Compare, Deadlines,
+Impact Analytics, Application Tracker, Saved Shortlist, Account Tools, and
+the AI Scholarship Assistant), you agree to abide by this User Agreement
+and Privacy Policy. If you do not agree with these terms, please refrain
+from using the platform.
+
+2. Informational Purpose & No Eligibility Guarantee
+ScholarGo provides structured scholarship discovery, deterministic rule
+filtering, and deadline visibility across global and Indian funding records.
+All eligibility assessments ("Likely Match", "Check Manually", or
+"Not Eligible") are informational guides computed from recorded programme
+criteria and user-supplied details.
+- ScholarGo is NOT a scholarship provider, financial institution, or
+  admissions authority.
+- Inclusion on ScholarGo does not guarantee scholarship eligibility,
+  application acceptance, or award disbursement.
+- Users are solely responsible for verifying final eligibility rules,
+  closing dates, required documents, and submission instructions directly
+  on the official https:// website of each scholarship provider before
+  applying.
+
+3. Academic Scale & Currency Integrity
+ScholarGo maintains strict separation between grading scales (4.0 GPA,
+10-point CGPA, percentage, percentile, and standardized test scores) and
+monetary currencies. The platform does not silently convert one grading
+scale into another. You agree to report your exact academic scale and
+figures accurately when filtering records or querying the AI Assistant.
+
+4. Acceptable Use
+You agree NOT to:
+- Scrape, overload, disrupt, or attempt unauthorized access to ScholarGo
+  APIs, databases, authentication tokens, or administrative endpoints.
+- Submit false, abusive, spam, or misleading issue reports or community
+  feedback.
+- Paste sensitive government identity numbers, payment card numbers, bank
+  credentials, or confidential personal documents into chat or feedback
+  forms.
+
+5. Demo Features & Limitation of Liability
+Any demonstration interfaces marked as "Demo only" (such as the Donate
+preview page) do not process real payments, donations, or financial
+transactions. ScholarGo is provided "as is" without warranties of any
+kind, and the maintainers are not liable for missed deadlines, external
+provider website changes, or third-party portal outages.
+
+========================================================================
+PART 2: PRIVACY POLICY
+========================================================================
+
+1. Data Minimization & Explicit Opt-In Storage
+ScholarGo follows a privacy-first, opt-in architecture:
+- Guest Mode (Default): Browsing scholarships, using the homepage Quick
+  Matcher, and querying the AI Assistant without opting in run in
+  stateless single-turn mode without saving conversation history to your
+  long-term account.
+- Optional Guest Browser Memory (Opt-In): If you explicitly enable guest
+  browser memory in the AI Assistant, your conversation context and
+  detected study criteria are stored under a random browser token for
+  up to 30 days of inactivity and are never merged into signed-in
+  accounts.
+- Signed-In Accounts: Account registration stores your name, email,
+  salted password hash (or linked OAuth provider identifier), timezone
+  preference, and user-initiated saved schemes, application checklists,
+  and reminders. Permanent student profile fields and AI chat history are
+  stored only when you explicitly enable storage consent.
+
+2. AI Assistant Data Processing Disclosure
+- Local Deterministic Mode: When Gemini API integration is not active,
+  all message parsing and eligibility evaluation run locally on the
+  ScholarGo server with no data sent to external AI providers.
+- Live Gemini Extraction Mode: When enabled, only the message text and
+  relevant query context needed for structured criteria extraction may
+  be transmitted to Google's Gemini API. Eligibility decisions remain
+  strictly deterministic against ScholarGo's verified database rules.
+
+3. Community Feedback Moderation
+Submitted reviews are published on ScholarGo only when explicit
+publication consent is checked and an administrator approves the entry.
+
+4. Your Data Controls & Deletion Rights
+At any time, you may:
+- Clear your current conversation and server-stored AI chat memory using
+  the "Clear Chat / Memory" control in the AI Assistant.
+- Enable or revoke profile storage consent and chat history consent from
+  the Profile & Privacy panel or your Account page.
+- Update or delete your saved profile fields, bookmarks, reminders, or
+  full account directly from Account & Preferences.
+
+5. External Provider Websites
+ScholarGo links directly to official https:// scholarship portals. Once
+you leave ScholarGo to visit an external website, that third party's
+privacy policy and terms apply.
+
+========================================================================
+END OF SCHOLARGO TERMS OF SERVICE & PRIVACY POLICY
+========================================================================

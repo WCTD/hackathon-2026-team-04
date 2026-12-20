@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Scholarship Assistant | ScholarGo</title>
+    <link rel="stylesheet" href="../css/style.css?v=20261219u7">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body class="page-assistant">
+    <header>
+        <div class="logo">ScholarGo</div>
+        <nav></nav>
+    </header>
+
+    <main id="main-content" class="page-container assistant-studio-main">
+        <!-- Compact Studio Top Bar -->
+        <section class="assistant-studio-topbar" aria-label="AI Assistant studio controls">
+            <div class="assistant-studio-brand">
+                <span class="hero-eyebrow">Deterministic Rule Engine + Grounded Gemini</span>
+                <h1 class="assistant-studio-title">ScholarGo AI Assistant</h1>
+            </div>
+
+            <div class="assistant-studio-actions">
+                <div id="assistantEngineBanner" class="notice-banner is-info assistant-engine-pill" aria-live="polite">
+                    Checking AI engine status...
+                </div>
+                <details class="editorial-disclosure assistant-studio-disclosure">
+                    <summary>AI &amp; Privacy Disclosure</summary>
+                    <div id="assistantGeminiDisclosure" class="notice-banner" aria-live="polite">
+                        <strong>Data Processing Disclosure:</strong> When live Gemini mode is enabled, the message text and profile details needed to interpret your query may be sent to Google's Gemini API for structured extraction. When Gemini is not configured, ScholarGo runs in local deterministic fallback mode and sends no data to external AI services.
+                    </div>
+                </details>
+                <button type="button" id="toggleProfileDrawerBtn" class="secondary-btn btn-sm assistant-profile-trigger" aria-expanded="false" aria-controls="assistantProfileDrawer">
+                    <span class="assistant-trigger-dot" aria-hidden="true"></span>
+                    <span>Profile &amp; Privacy</span>
+                </button>
+                <button type="button" id="clearMemoryBtn" class="btn-danger btn-sm">Clear Chat / Memory</button>
+            </div>
+        </section>
+
+        <!-- Immersive Central Glowing Orb AI Studio -->
+        <section id="assistantStudio" class="assistant-studio" aria-label="AI Scholarship Studio">
+            <div id="aiOrbStage" class="ai-orb-stage" data-orb-state="idle">
+                <!-- Subtle Horizontal Glowing Energy / Neural Wave Curves -->
+                <svg class="ai-orb-waves" viewBox="0 0 960 220" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <defs>
+                        <linearGradient id="orbWaveBlue" x1="0%" y1="50%" x2="100%" y2="50%">
+                            <stop offset="0%" stop-color="#080B19" stop-opacity="0"></stop>
+                            <stop offset="22%" stop-color="#252B68" stop-opacity="0.45"></stop>
+                            <stop offset="50%" stop-color="#5265D9" stop-opacity="0.85"></stop>
+                            <stop offset="78%" stop-color="#252B68" stop-opacity="0.45"></stop>
+                            <stop offset="100%" stop-color="#080B19" stop-opacity="0"></stop>
+                        </linearGradient>
+                        <linearGradient id="orbWaveLavender" x1="0%" y1="50%" x2="100%" y2="50%">
+                            <stop offset="0%" stop-color="#080B19" stop-opacity="0"></stop>
+                            <stop offset="28%" stop-color="#5265D9" stop-opacity="0.32"></stop>
+                            <stop offset="50%" stop-color="#A5A9FF" stop-opacity="0.72"></stop>
+                            <stop offset="72%" stop-color="#5265D9" stop-opacity="0.32"></stop>
+                            <stop offset="100%" stop-color="#080B19" stop-opacity="0"></stop>
+                        </linearGradient>
+                    </defs>
+                    <path class="ai-wave-path is-wave-1" d="M 0 112 C 160 66, 280 158, 480 110 C 680 62, 800 152, 960 108" stroke="url(#orbWaveBlue)" stroke-width="1.6" fill="none"></path>
+                    <path class="ai-wave-path is-wave-2" d="M 0 118 C 190 162, 310 68, 480 114 C 650 160, 780 68, 960 114" stroke="url(#orbWaveLavender)" stroke-width="1.25" fill="none"></path>
+                    <path class="ai-wave-path is-wave-3" d="M 0 102 C 145 142, 300 76, 480 106 C 660 136, 815 80, 960 104" stroke="url(#orbWaveBlue)" stroke-width="1" fill="none"></path>
+                    <path class="ai-wave-path is-wave-4" d="M 0 124 C 210 86, 330 144, 480 118 C 630 92, 760 142, 960 120" stroke="url(#orbWaveLavender)" stroke-width="0.9" fill="none"></path>
+                </svg>
+
+                <!-- Central Midnight Flow Luminous Orb -->
+                <div class="ai-orb-core-wrap" aria-hidden="true">
+                    <span class="ai-orb-halo"></span>
+                    <svg class="ai-orb-tick-ring" viewBox="0 0 320 320" focusable="false">
+                        <circle cx="160" cy="160" r="146" class="orb-ring-outer"></circle>
+                        <circle cx="160" cy="160" r="136" class="orb-ring-ticks"></circle>
+                        <circle cx="160" cy="160" r="126" class="orb-ring-arcs"></circle>
+                        <g class="orb-ring-nodes">
+                            <circle cx="160" cy="14" r="2.2"></circle>
+                            <circle cx="306" cy="160" r="2.2"></circle>
+                            <circle cx="160" cy="306" r="2.2"></circle>
+                            <circle cx="14" cy="160" r="2.2"></circle>
+                            <circle cx="263.2" cy="56.8" r="1.7"></circle>
+                            <circle cx="263.2" cy="263.2" r="1.7"></circle>
+                            <circle cx="56.8" cy="263.2" r="1.7"></circle>
+                            <circle cx="56.8" cy="56.8" r="1.7"></circle>
+                        </g>
+                    </svg>
+                    <span class="ai-orb-plasma-rim"></span>
+                    <span class="ai-orb-obsidian-core"></span>
+                </div>
+
+                <p id="aiOrbStatusText" class="ai-orb-status" aria-live="polite">
+                    Ready — grounded deterministic scholarship matching
+                </p>
+            </div>
+
+            <p class="assistant-empty-hint" id="assistantEmptyHint">
+                Describe your education tier, citizenship/residence, target destination, and exact scores (4.0 GPA, 10-pt CGPA, %, or percentile) — cycle dates are reported separately.
+            </p>
+
+            <!-- Active Conversation Stream -->
+            <div id="chatBox" class="chat-box" aria-live="polite">
+                <div class="message bot-message assistant-message">
+                    Ask about eligible scholarships for your background. Mention whether scores are percentages, percentiles, 10-point CGPA, or 4.0 GPA — ScholarGo never auto-converts across grading scales.
+                </div>
+            </div>
+
+            <!-- Floating Glass Pill Composer + Quick Prompts -->
+            <div class="assistant-composer-dock">
+                <form id="assistantForm" class="assistant-composer">
+                    <label for="userInput" class="skip-link">Message to ScholarGo AI Assistant</label>
+                    <input id="userInput" type="text" maxlength="3000" required placeholder="e.g., UG student in Delhi with 85% and family income 3 lakh" autocomplete="off">
+                    <button type="submit" id="sendBtn" class="primary-btn assistant-send-btn">Send</button>
+                </form>
+
+                <div class="assistant-quick-prompts" aria-label="Quick question chips">
+                    <button type="button" class="quick-prompt-btn" data-prompt="I am an international undergraduate student looking for fully funded scholarships abroad.">Fully funded international undergrad scholarships</button>
+                    <button type="button" class="quick-prompt-btn" data-prompt="I am an undergraduate student from India with 85% and family income 3 lakh looking for merit scholarships open now.">Indian merit scholarships open now</button>
+                    <button type="button" class="quick-prompt-btn" data-prompt="I am an Indian postgraduate STEM student with 8.5 CGPA looking for fellowships with verified deadlines.">Compare STEM fellowships with verified deadlines</button>
+                    <button type="button" class="quick-prompt-btn" data-prompt="I am planning to study abroad with a 3.7 GPA. Which scholarships match and what documents do I need?">What documents do I need for abroad scholarships?</button>
+                </div>
+            </div>
+
+            <!-- Structured Recommendation Cards -->
+            <div id="assistantRecommendations" class="assistant-recs-region"></div>
+        </section>
+    </main>
+
+    <!-- Slide-Over Profile & Privacy Drawer (All existing controls preserved) -->
+    <div id="profileDrawerBackdrop" class="drawer-backdrop" hidden></div>
+    <aside id="assistantProfileDrawer" class="assistant-profile-drawer detail-drawer" role="dialog" aria-modal="true" aria-labelledby="profileDrawerHeading" tabindex="-1" hidden>
+        <div class="drawer-header">
+            <div>
+                <span class="hero-eyebrow">Privacy &amp; Context</span>
+                <h2 id="profileDrawerHeading">Profile Context &amp; Privacy</h2>
+            </div>
+            <button type="button" id="closeProfileDrawerBtn" class="btn-subtle btn-sm" aria-label="Close Profile and Privacy drawer">Close ✕</button>
+        </div>
+
+        <div class="drawer-body">
+            <div class="drawer-group">
+                <h3 class="drawer-group-title">Storage &amp; Memory Consent</h3>
+                <div id="assistantConsentBanner" class="notice-banner">
+                    Checking storage consent...
+                </div>
+
+                <div class="assistant-consent-stack">
+                    <label class="checkbox-row" for="asstProfileConsent" id="asstConsentWrap" hidden>
+                        <input id="asstProfileConsent" type="checkbox">
+                        <span>Store student profile on my account</span>
+                    </label>
+                    <label class="checkbox-row" for="asstHistoryConsent" id="asstHistoryConsentWrap" hidden>
+                        <input id="asstHistoryConsent" type="checkbox">
+                        <span>Store chat history on my account</span>
+                    </label>
+                    <label class="checkbox-row" for="asstGuestConsent" id="asstGuestConsentWrap" hidden>
+                        <input id="asstGuestConsent" type="checkbox">
+                        <span><strong>Opt in to guest browser memory (up to 30 days):</strong> Save my guest conversation and detected profile details in ScholarGo's database under a random browser token for up to 30 days of inactivity. Leave unchecked for single-turn stateless mode.</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="drawer-group">
+                <h3 class="drawer-group-title">Active Profile Snapshot</h3>
+                <div id="profileSnapshotList" class="profile-snapshot-strip">
+                    Loading profile...
+                </div>
+            </div>
+
+            <div class="drawer-group">
+                <details class="editorial-disclosure assistant-profile-editor">
+                    <summary>Quick Structured Profile Editor</summary>
+                    <form id="quickProfileForm" class="form-grid" novalidate>
+                        <div class="form-field">
+                            <label for="asstEdu">Education</label>
+                            <select id="asstEdu">
+                                <option value="">Not set</option>
+                                <option value="school">School</option>
+                                <option value="undergraduate">Undergraduate</option>
+                                <option value="postgraduate">Postgraduate</option>
+                                <option value="diploma">Diploma</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="asstCit">Citizenship (ISO)</label>
+                            <select id="asstCit"><option value="">Not set</option></select>
+                        </div>
+                        <div class="form-field">
+                            <label for="asstRes">Residence Country</label>
+                            <select id="asstRes"><option value="">Not set</option></select>
+                        </div>
+                        <div class="form-field">
+                            <label for="asstDest">Study Destination</label>
+                            <select id="asstDest"><option value="">Not set</option></select>
+                        </div>
+                        <div class="form-field">
+                            <label for="asstGpa4">4.0 GPA</label>
+                            <input id="asstGpa4" type="number" min="0" max="4" step="0.01" placeholder="0–4.0">
+                        </div>
+                        <div class="form-field">
+                            <label for="asstCgpa">10-pt CGPA</label>
+                            <input id="asstCgpa" type="number" min="0" max="10" step="0.01" placeholder="0–10">
+                        </div>
+                        <div class="form-field-full">
+                            <button type="submit" class="secondary-btn btn-sm full-width-btn">Save Quick Profile Fields</button>
+                            <p id="quickProfileFeedback" class="field-hint"></p>
+                        </div>
+                    </form>
+                </details>
+            </div>
+        </div>
+
+        <div class="drawer-footer assistant-drawer-footer">
+            <span id="clearMemoryFeedback" class="field-hint" aria-live="polite"></span>
+            <button type="button" class="btn-danger btn-sm js-clear-memory-trigger">Clear Chat / Memory</button>
+        </div>
+    </aside>
+
+    <footer>
+        <div class="footer-inner">
+            <p>Verify eligibility rules and closing dates directly on the official provider website before applying.</p>
+            <div class="footer-links">
+                <a href="about.html">About &amp; Memorial</a>
+                <a href="compare.html">Compare</a>
+                <a href="donate.html">Donate (Demo)</a>
+                <a href="../legal/scholargo-tos-privacy.txt" download="ScholarGo-TOS-and-Privacy-Policy.txt" id="footerTosBtn" class="footer-tos-btn" title="Download ScholarGo Terms of Service & Privacy Policy">TOS</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/config.js?v=20261216a"></script>
+    <script src="../js/app.js?v=20261219u5"></script>
+    <script src="../js/navigation.js?v=20261217p2"></script>
+    <script defer src="../js/ui-motion.js?v=20261219u3"></script>
+    <script src="../js/assistant.js?v=20261219u1"></script>
+</body>
+</html>

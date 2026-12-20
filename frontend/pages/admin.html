@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Operations &amp; Moderation | ScholarGo</title>
+    <link rel="stylesheet" href="../css/style.css?v=20261219u7">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body class="page-admin">
+    <header>
+        <div class="logo">ScholarGo</div>
+        <nav></nav>
+    </header>
+
+    <main id="main-content" class="page-container">
+        <section class="page-header">
+            <h1>Administrator Catalogue, Verification &amp; Moderation Console</h1>
+            <p>
+                Manage verified global scholarships, audit verification history, triage user correction reports, and moderate consented reviewer feedback.
+            </p>
+        </section>
+
+        <div id="adminAccessBanner" class="notice-banner is-info" aria-live="polite">Checking administrator permissions...</div>
+
+        <div id="adminWorkspace" hidden>
+            <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+                <button type="button" class="tab-btn is-active" data-tab="catalogueTab" role="tab" aria-selected="true">Catalogue CRUD</button>
+                <button type="button" class="tab-btn" data-tab="reportsTab" role="tab" aria-selected="false">User Reports</button>
+                <button type="button" class="tab-btn" data-tab="reviewsTab" role="tab" aria-selected="false">Review Moderation</button>
+                <button type="button" class="tab-btn" data-tab="auditTab" role="tab" aria-selected="false">Audit Logs</button>
+            </div>
+
+            <!-- TAB 1: CATALOGUE CRUD -->
+            <section id="catalogueTab" class="admin-panel">
+                <div class="section-card">
+                    <h2 id="adminFormHeading" class="card-heading-flush">Create or Update Scholarship</h2>
+                    <form id="adminScholarshipForm" class="form-grid" novalidate>
+                        <input type="hidden" id="admEditingId">
+                        <div class="form-field">
+                            <label for="admSchemeCode">Scheme Code (Unique)</label>
+                            <input id="admSchemeCode" type="text" required placeholder="e.g., global-stem-2026">
+                        </div>
+                        <div class="form-field">
+                            <label for="admName">Official Scheme Name</label>
+                            <input id="admName" type="text" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="admProvider">Provider Organization</label>
+                            <input id="admProvider" type="text" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="admProviderCountry">Provider Country (ISO)</label>
+                            <input id="admProviderCountry" type="text" value="IN" maxlength="2" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="admProviderType">Provider Category</label>
+                            <select id="admProviderType">
+                                <option value="national_government">National Government</option>
+                                <option value="state_provincial_government">State / Provincial Government</option>
+                                <option value="government_ministry">Government Ministry / Department</option>
+                                <option value="public_university">Public University</option>
+                                <option value="private_university">Private University</option>
+                                <option value="private_foundation">Private Foundation</option>
+                                <option value="corporate_programme">Corporate Scholarship Programme</option>
+                                <option value="nonprofit">Non-Profit Organisation</option>
+                                <option value="international_org">International Organisation</option>
+                                <option value="research_institution">Research Institution</option>
+                                <option value="charitable_trust">Charitable Trust</option>
+                                <option value="other">Other Verified Provider</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="admFundingType">Funding Type</label>
+                            <select id="admFundingType">
+                                <option value="varies">Varies</option>
+                                <option value="fully_funded">Fully Funded</option>
+                                <option value="partially_funded">Partially Funded</option>
+                                <option value="tuition_only">Tuition Only</option>
+                                <option value="stipend_only">Stipend Only</option>
+                                <option value="grant">Grant</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="admAmount">Award Display Text</label>
+                            <input id="admAmount" type="text" required placeholder="e.g., ₹50,000/year or USD 5,000">
+                        </div>
+                        <div class="form-field">
+                            <label for="admAwardCurrency">Award Currency (ISO)</label>
+                            <input id="admAwardCurrency" type="text" value="INR" maxlength="3" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="admGradingScale">Academic Grading Scale</label>
+                            <select id="admGradingScale">
+                                <option value="percentage_100">Percentage (0–100)</option>
+                                <option value="percentile_100">Percentile (0–100)</option>
+                                <option value="cgpa_10">CGPA (0–10)</option>
+                                <option value="gpa_4">GPA (0–4.0)</option>
+                                <option value="gate_1000">GATE (0–1000)</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="admEduLevels">Education Levels (comma separated)</label>
+                            <input id="admEduLevels" type="text" required value="undergraduate">
+                        </div>
+                        <div class="form-field">
+                            <label for="admEligibleStates">Eligible States (or International)</label>
+                            <input id="admEligibleStates" type="text" required value="All India">
+                        </div>
+                        <div class="form-field">
+                            <label for="admCitizenshipScope">Citizenship Scope</label>
+                            <select id="admCitizenshipScope">
+                                <option value="specific">Specific Countries</option>
+                                <option value="all">Open Globally (All)</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="admEligibleCitizenships">Eligible Citizenships (ISO CSV)</label>
+                            <input id="admEligibleCitizenships" type="text" value="IN">
+                        </div>
+                        <div class="form-field">
+                            <label for="admResidenceScope">Residence Scope</label>
+                            <select id="admResidenceScope">
+                                <option value="specific">Specific Countries</option>
+                                <option value="all">Open Globally (All)</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="admEligibleResidences">Eligible Residences (ISO CSV)</label>
+                            <input id="admEligibleResidences" type="text" value="IN">
+                        </div>
+                        <div class="form-field">
+                            <label for="admDestinationScope">Destination Scope</label>
+                            <select id="admDestinationScope">
+                                <option value="specific">Specific Countries</option>
+                                <option value="all">Open Globally (All)</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="admStudyDestinations">Study Destinations (ISO CSV)</label>
+                            <input id="admStudyDestinations" type="text" value="IN">
+                        </div>
+                        <div class="form-field">
+                            <label for="admCourses">Eligible Courses</label>
+                            <input id="admCourses" type="text" required value="All recognized streams">
+                        </div>
+                        <div class="form-field">
+                            <label for="admIncomeText">Income Limit Text</label>
+                            <input id="admIncomeText" type="text" required value="Not specified">
+                        </div>
+                        <div class="form-field">
+                            <label for="admMaxIncome">Max Family Income (Numeric or blank)</label>
+                            <input id="admMaxIncome" type="number" min="0" step="1">
+                        </div>
+                        <div class="form-field">
+                            <label for="admAppStatus">Application Status</label>
+                            <select id="admAppStatus">
+                                <option value="open">Open</option>
+                                <option value="upcoming">Upcoming</option>
+                                <option value="date_unverified">Annual Cycle / Rolling</option>
+                                <option value="closed">Closed</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="admOpenDate">Open Date (YYYY-MM-DD)</label>
+                            <input id="admOpenDate" type="date">
+                        </div>
+                        <div class="form-field">
+                            <label for="admDeadline">Deadline Date (YYYY-MM-DD)</label>
+                            <input id="admDeadline" type="date">
+                        </div>
+                        <div class="form-field">
+                            <label for="admDeadlineTime">Exact Deadline Time (HH:MM or blank)</label>
+                            <input id="admDeadlineTime" type="text" placeholder="17:00">
+                        </div>
+                        <div class="form-field">
+                            <label for="admDeadlineTz">Deadline Timezone (IANA)</label>
+                            <input id="admDeadlineTz" type="text" value="Asia/Kolkata">
+                        </div>
+                        <div class="form-field">
+                            <label for="admVerificationLevel">Verification Level</label>
+                            <select id="admVerificationLevel">
+                                <option value="date_unverified">Cycle Window Only</option>
+                                <option value="partially_verified">Partially Verified</option>
+                                <option value="officially_verified">Officially Verified</option>
+                                <option value="needs_review">Needs Review</option>
+                                <option value="closed">Closed</option>
+                                <option value="archived">Archived</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="admLastVerified">Last Verified Date (YYYY-MM-DD)</label>
+                            <input id="admLastVerified" type="date" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="admAcademicCycle">Academic Cycle</label>
+                            <input id="admAcademicCycle" type="text" placeholder="e.g., 2026-27">
+                        </div>
+                        <div class="form-field">
+                            <label for="admAppUrl">Official Application URL (https://)</label>
+                            <input id="admAppUrl" type="url" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="admSourceUrl">Official Source URL (https://)</label>
+                            <input id="admSourceUrl" type="url" required>
+                        </div>
+                        <div class="form-field form-field-full">
+                            <label for="admDescription">Description</label>
+                            <textarea id="admDescription" required></textarea>
+                        </div>
+                        <div class="form-field form-field-full">
+                            <label for="admEligibilityRules">Eligibility Summary Text</label>
+                            <textarea id="admEligibilityRules" required></textarea>
+                        </div>
+                        <div class="form-field form-field-full">
+                            <label for="admVerificationNotes">Verification Notes</label>
+                            <textarea id="admVerificationNotes"></textarea>
+                        </div>
+                        <div class="form-field form-field-full">
+                            <label for="admRulesJson">Structured Matching Rules (JSON Array)</label>
+                            <textarea id="admRulesJson" required>[{"type": "manual", "label": "Official review", "detail": "Confirm eligibility on official provider portal."}]</textarea>
+                        </div>
+                        <div class="form-field-full inline-form-actions">
+                            <button type="submit" class="primary-btn">Save Scholarship</button>
+                            <button type="button" id="admResetFormBtn" class="btn-subtle">Reset Form</button>
+                            <span id="admFormFeedback" class="field-hint" aria-live="polite"></span>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="editorial-band admin-records-band">
+                    <div class="editorial-split-header">
+                        <h2 class="card-heading-flush">Catalogue Records</h2>
+                        <input id="admSearchInput" type="text" class="admin-compact-input" placeholder="Search scheme code or name...">
+                    </div>
+                    <div id="admCatalogueList" class="scholarships-grid"></div>
+                </div>
+            </section>
+
+            <!-- TAB 2: REPORTS -->
+            <section id="reportsTab" class="admin-panel" hidden>
+                <div class="editorial-band">
+                    <div class="editorial-split-header">
+                        <h2 class="card-heading-flush">User-Submitted Correction Reports</h2>
+                        <select id="admReportFilter" class="admin-compact-select">
+                            <option value="">All Statuses</option>
+                            <option value="open">Open</option>
+                            <option value="in_review">In Review</option>
+                            <option value="resolved">Resolved</option>
+                            <option value="dismissed">Dismissed</option>
+                        </select>
+                    </div>
+                    <div id="admReportsList" class="scholarships-grid"></div>
+                </div>
+            </section>
+
+            <!-- TAB 3: REVIEWS MODERATION -->
+            <section id="reviewsTab" class="admin-panel" hidden>
+                <div class="editorial-band">
+                    <div class="editorial-split-header">
+                        <h2 class="card-heading-flush">Reviewer Feedback Moderation</h2>
+                        <select id="admReviewFilter" class="admin-compact-select">
+                            <option value="">All Statuses</option>
+                            <option value="pending">Pending Review</option>
+                            <option value="approved">Approved</option>
+                            <option value="rejected">Rejected</option>
+                            <option value="hidden">Hidden</option>
+                        </select>
+                    </div>
+                    <div id="admReviewsList" class="scholarships-grid"></div>
+                </div>
+            </section>
+
+            <!-- TAB 4: AUDIT LOGS -->
+            <section id="auditTab" class="admin-panel" hidden>
+                <div class="editorial-band">
+                    <h2 class="card-heading-flush">Recent Admin Audit Logs</h2>
+                    <div id="admAuditList" class="admin-audit-wrap"></div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <div id="admModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admModalTitle" hidden>
+        <div class="modal-panel">
+            <div class="modal-header">
+                <h2 id="admModalTitle">History</h2>
+                <button type="button" id="admModalClose" class="btn-subtle btn-sm">Close ✕</button>
+            </div>
+            <div id="admModalBody"></div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-inner">
+            <p>Verify eligibility rules and closing dates directly on the official provider website before applying.</p>
+            <div class="footer-links">
+                <a href="about.html">About &amp; Memorial</a>
+                <a href="impact.html">Impact</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/config.js?v=20261213a"></script>
+    <script src="../js/app.js?v=20261219u5"></script>
+    <script src="../js/navigation.js?v=20261217p2"></script>
+    <script defer src="../js/ui-motion.js?v=20261219u3"></script>
+    <script src="../js/admin.js?v=20261213a"></script>
+</body>
+</html>

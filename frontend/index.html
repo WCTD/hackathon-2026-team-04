@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScholarGo | Global &amp; Indian Scholarship Discovery</title>
+    <link rel="stylesheet" href="css/style.css?v=20261219u7">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<body class="page-home">
+    <header>
+        <div class="logo">ScholarGo</div>
+        <nav></nav>
+    </header>
+
+    <main id="main-content">
+        <!-- 1. Cinematic Midnight Flow Hero: Editorial Split + Relocated Live Interactive Map -->
+        <section class="hero" aria-labelledby="heroHeading">
+            <div class="hero-inner">
+                <div class="hero-copy">
+                    <p class="tagline"><span aria-hidden="true">✦</span> Global Scholarship Intelligence</p>
+                    <h1 id="heroHeading" class="hero-title">
+                        Where you study shouldn't depend <span class="hero-title-accent">on what you can afford.</span>
+                    </h1>
+                    <p class="description">
+                        ScholarGo helps students discover scholarships across India and worldwide—so your ambition, not your budget, shapes your education.
+                    </p>
+                    <div class="hero-buttons">
+                        <a href="pages/discover.html" class="primary-btn" id="heroDiscoverBtn">Discover Opportunities</a>
+                        <a href="pages/assistant.html" class="secondary-btn" id="heroAssistantBtn">Meet your AI Assistant</a>
+                    </div>
+                    <p class="hero-live-summary" id="heroLiveSummary" aria-live="polite">
+                        Deterministic eligibility rules • Strict grading-scale separation • Official HTTPS sources
+                    </p>
+                </div>
+
+                <div class="hero-map-frame" aria-label="Interactive global scholarship coverage map">
+                    <div id="homeWorldMapMount" class="world-map-mount hero-world-map-mount"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Live 3-Second Quick-Matcher Bar -->
+        <section class="home-section home-quickmatch-band" aria-labelledby="heroQuickMatchHeading">
+            <div class="editorial-inner">
+                <div class="hero-matcher-container" id="heroQuickMatchPanel">
+                    <div class="hero-matcher-head">
+                        <div>
+                            <span class="hero-eyebrow">Live 3-Second Eligibility Matcher</span>
+                            <h2 id="heroQuickMatchHeading" class="hero-matcher-title">See Verified Matches Instantly — No Sign-In Required</h2>
+                        </div>
+                    </div>
+
+                    <form id="heroQuickMatchForm" class="hero-quick-match-bar" novalidate>
+                        <div class="qm-field">
+                            <label for="qmCitizenship">Citizenship / Origin</label>
+                            <select id="qmCitizenship" aria-label="Citizenship or Origin">
+                                <option value="">Any Citizenship</option>
+                                <option value="IN">India (IN)</option>
+                            </select>
+                        </div>
+
+                        <div class="qm-field">
+                            <label for="qmEducation">Study Level</label>
+                            <select id="qmEducation" aria-label="Study Level">
+                                <option value="">Any Study Level</option>
+                                <option value="school">School (Class 1–12)</option>
+                                <option value="undergraduate">Undergraduate (UG)</option>
+                                <option value="postgraduate">Postgraduate (PG)</option>
+                                <option value="diploma">Diploma / Polytechnic</option>
+                            </select>
+                        </div>
+
+                        <div class="qm-field">
+                            <label for="qmDestinationScope">Destination Scope</label>
+                            <select id="qmDestinationScope" aria-label="Destination Scope">
+                                <option value="">Any Destination</option>
+                                <optgroup label="Study Scope">
+                                    <option value="__DOMESTIC__">Domestic (Home Country)</option>
+                                    <option value="__INTERNATIONAL__">International / Study Abroad</option>
+                                </optgroup>
+                                <optgroup label="Specific Destination Country" id="qmDestCountryGroup"></optgroup>
+                            </select>
+                        </div>
+
+                        <div class="qm-submit-wrap">
+                            <button type="submit" id="heroQuickMatchBtn" class="primary-btn qm-submit-btn">Match Me Now</button>
+                        </div>
+                    </form>
+
+                    <div id="heroQuickMatchLoaderSlot" class="qm-loader-slot" aria-live="polite"></div>
+                    <div id="heroQuickMatchResults" class="hero-quick-match-results" aria-live="polite" hidden></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Conditional Signed-In Student Overview -->
+        <section id="studentDashboardSection" class="editorial-band editorial-dashboard" hidden aria-labelledby="studentDashHeading">
+            <div class="editorial-inner">
+                <div class="editorial-split-header">
+                    <h2 id="studentDashHeading">Your Student Overview</h2>
+                    <a href="pages/account.html" class="secondary-btn btn-sm">Account &amp; Preferences</a>
+                </div>
+                <div class="telemetry-grid telemetry-grid-4">
+                    <div class="telemetry-cell">
+                        <div class="stat-value" id="dashSavedCount">0</div>
+                        <div class="stat-label">Saved Scholarships</div>
+                    </div>
+                    <div class="telemetry-cell">
+                        <div class="stat-value" id="dashTrackedCount">0</div>
+                        <div class="stat-label">Tracked Applications</div>
+                    </div>
+                    <div class="telemetry-cell">
+                        <div class="stat-value" id="dashChecklistDone">0 / 0</div>
+                        <div class="stat-label">Checklist Complete</div>
+                    </div>
+                    <div class="telemetry-cell">
+                        <div class="stat-value" id="dashDueReminders">0</div>
+                        <div class="stat-label">Due Reminders</div>
+                    </div>
+                </div>
+                <p id="dashConsentNote" class="field-hint dash-consent-note"></p>
+            </div>
+        </section>
+
+        <!-- 3. How ScholarGo Works (Minimal 3-Step Rail) -->
+        <section id="howItWorksSection" class="home-section" aria-labelledby="howItWorksHeading">
+            <div class="editorial-inner">
+                <div class="editorial-split-intro">
+                    <div>
+                        <span class="hero-eyebrow">How It Works</span>
+                        <h2 id="howItWorksHeading" class="section-heading">Clarity From Discovery to Official Submission</h2>
+                    </div>
+                </div>
+
+                <div class="continuity-steps-rail">
+                    <article class="continuity-step">
+                        <span class="editorial-row-index">01 • DISCOVERY</span>
+                        <h3>Global &amp; Indian Discovery</h3>
+                        <p>
+                            Filter domestic and cross-border fellowships across 197 countries by citizenship, destination, and funding.
+                        </p>
+                        <div class="continuity-step-actions">
+                            <a href="pages/discover.html" class="editorial-row-link">Open Discovery →</a>
+                        </div>
+                    </article>
+
+                    <article class="continuity-step">
+                        <span class="editorial-row-index">02 • DETERMINISTIC ELIGIBILITY</span>
+                        <h3>Zero-Guesswork Matching</h3>
+                        <p>
+                            Evaluates GPA, CGPA, percentage, percentile, and currencies strictly on their own scales.
+                        </p>
+                        <div class="continuity-step-actions">
+                            <a href="pages/compare.html" class="editorial-row-link">Compare Up to 4 →</a>
+                        </div>
+                    </article>
+
+                    <article class="continuity-step">
+                        <span class="editorial-row-index">03 • VERIFIED PORTALS &amp; DEADLINES</span>
+                        <h3>Direct Links &amp; .ics Reminders</h3>
+                        <p>
+                            Verified <code>https://</code> portals, document checklists, timezone cutoffs, and instant calendar exports.
+                        </p>
+                        <div class="continuity-step-actions">
+                            <a href="pages/tracker.html" class="editorial-row-link">Open Tracker →</a>
+                            <a href="pages/deadlines.html" class="editorial-row-link">Deadlines →</a>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. AI Scholarship Assistant Spotlight -->
+        <section id="assistantPreviewSection" class="home-section" aria-labelledby="assistantPreviewHeading">
+            <div class="editorial-inner">
+                <div class="editorial-asymmetric-split assistant-continuity-split">
+                    <div class="editorial-col-main">
+                        <span class="hero-eyebrow">Grounded AI Architecture</span>
+                        <h2 id="assistantPreviewHeading" class="section-heading">AI Assistant Built on Verified Rules</h2>
+                        <p class="editorial-prose">
+                            Extracts your structured profile safely and lets the deterministic rule engine evaluate eligibility directly from verified database records.
+                        </p>
+                        <div class="assistant-preview-chips" aria-label="Try a grounded assistant prompt">
+                            <a href="pages/assistant.html?q=I%20am%20an%20international%20undergraduate%20student%20looking%20for%20fully%20funded%20scholarships%20abroad." class="preview-prompt-chip">Fully funded international undergrad →</a>
+                            <a href="pages/assistant.html?q=I%20am%20an%20undergraduate%20student%20from%20India%20with%2085%25%20and%20family%20income%203%20lakh%20looking%20for%20merit%20scholarships%20open%20now." class="preview-prompt-chip">Indian merit open now →</a>
+                            <a href="pages/assistant.html?q=I%20am%20an%20Indian%20postgraduate%20STEM%20student%20with%208.5%20CGPA%20looking%20for%20fellowships%20with%20verified%20deadlines." class="preview-prompt-chip">STEM fellowships + deadlines →</a>
+                        </div>
+                        <div class="hero-buttons">
+                            <a href="pages/assistant.html" class="primary-btn">Try AI Assistant →</a>
+                        </div>
+                    </div>
+
+                    <div class="editorial-col-aside editorial-form-rail">
+                        <div class="assistant-preview-window" aria-label="Sample AI Assistant workflow preview">
+                            <div class="assistant-preview-bar">
+                                <div class="assistant-preview-identity">
+                                    <span class="mini-orb-motif" aria-hidden="true">
+                                        <svg viewBox="0 0 64 64" class="mini-orb-svg" focusable="false">
+                                            <circle cx="32" cy="32" r="24" class="mini-orb-ticks"></circle>
+                                            <circle cx="32" cy="32" r="16" class="mini-orb-ring"></circle>
+                                            <circle cx="32" cy="32" r="12" class="mini-orb-core"></circle>
+                                        </svg>
+                                    </span>
+                                    <span>3-Step Grounded Trace</span>
+                                </div>
+                                <span class="telemetry-pill">DETERMINISTIC + AI</span>
+                            </div>
+                            <ol class="preview-trace-steps">
+                                <li>
+                                    <strong>1. Parse Criteria &amp; Isolate Scale ✓</strong>
+                                    <span>Keeps 4.0 GPA, 10-pt CGPA, Percentage, and Percentile distinct.</span>
+                                </li>
+                                <li>
+                                    <strong>2. Query Verified Catalogue ✓</strong>
+                                    <span>Matches against active deterministic rules without guessing.</span>
+                                </li>
+                                <li>
+                                    <strong>3. Ground with Official HTTPS Sources ✓</strong>
+                                    <span>Attaches recorded check dates and direct official portal links.</span>
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Slim Live Impact Telemetry Strip -->
+        <section id="homeImpactStripSection" class="home-section" aria-labelledby="homeImpactStripHeading">
+            <div class="editorial-inner">
+                <div class="editorial-split-intro">
+                    <div>
+                        <span class="hero-eyebrow">Live Catalogue Telemetry</span>
+                        <h2 id="homeImpactStripHeading" class="section-heading">Verified Global Reach</h2>
+                    </div>
+                    <a href="pages/impact.html" class="secondary-btn btn-sm">Explore Full Impact Analytics →</a>
+                </div>
+
+                <div class="telemetry-grid telemetry-grid-5">
+                    <div class="telemetry-cell">
+                        <div class="stat-value" id="impactStripActive">--</div>
+                        <div class="stat-label">Active Scholarships</div>
+                    </div>
+                    <div class="telemetry-cell">
+                        <div class="stat-value" id="impactStripCrossBorder">--</div>
+                        <div class="stat-label">Confirmed Cross-Border</div>
+                    </div>
+                    <div class="telemetry-cell">
+                        <div class="stat-value" id="impactStripCountries">--</div>
+                        <div class="stat-label">Countries Covered</div>
+                    </div>
+                    <div class="telemetry-cell">
+                        <div class="stat-value" id="impactStripSources">--</div>
+                        <div class="stat-label">HTTPS Source Citations</div>
+                    </div>
+                    <div class="telemetry-cell">
+                        <div class="stat-value" id="impactStripExams">--</div>
+                        <div class="stat-label">Official Exam Schedules</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. Single Continuously Rotating Reviewer Ribbon -->
+        <section id="reviewerRibbonSection" class="home-ribbons-band" aria-labelledby="reviewerRibbonsHeading">
+            <div class="editorial-inner">
+                <div class="ribbon-section-head">
+                    <div>
+                        <span class="hero-eyebrow">Reviewer Perspectives</span>
+                        <h2 id="reviewerRibbonsHeading" class="section-heading">What people think about ScholarGo</h2>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ribbon-viewport">
+                <div id="reviewerRibbonTrackPrimary" class="ribbon-track ribbon-track-left ribbon-track-primary"></div>
+            </div>
+        </section>
+
+        <!-- 6b. Moderated Community Feedback & Submission Workflow (Compact Strip) -->
+        <section class="editorial-band home-feedback-band" id="reviewerFeedbackSection" aria-labelledby="reviewsHeading">
+            <div class="editorial-inner">
+                <div class="home-feedback-card home-feedback-compact">
+                    <div class="home-feedback-head">
+                        <div class="home-feedback-title-group">
+                            <span class="hero-eyebrow">Community Voices</span>
+                            <h2 id="reviewsHeading" class="home-feedback-heading">Share Your Experience</h2>
+                        </div>
+                        <p class="field-hint home-feedback-note">Reviewed by admins before appearing publicly.</p>
+                    </div>
+
+                    <form id="reviewFeedbackForm" class="home-review-form-compact" novalidate>
+                        <div class="home-review-fields-row">
+                            <div class="form-field">
+                                <label for="reviewAuthorName" class="sr-only">Name</label>
+                                <input id="reviewAuthorName" type="text" required minlength="2" maxlength="80" placeholder="Name (e.g., Ananya Rao)">
+                            </div>
+                            <div class="form-field">
+                                <label for="reviewAuthorRole" class="sr-only">Role (Optional)</label>
+                                <input id="reviewAuthorRole" type="text" maxlength="60" placeholder="Role (optional)">
+                            </div>
+                            <div class="form-field home-review-comment-field">
+                                <label for="reviewCommentText" class="sr-only">Feedback Comment</label>
+                                <textarea id="reviewCommentText" class="home-review-textarea" rows="1" required minlength="10" maxlength="600" placeholder="Share concise feedback (min 10 chars)..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="home-review-footer-row">
+                            <label class="checkbox-row home-review-consent" for="reviewConsentCheckbox">
+                                <input id="reviewConsentCheckbox" type="checkbox" required>
+                                <span>I consent to publish my name/role and feedback after moderation.</span>
+                            </label>
+                            <div class="home-review-submit-group">
+                                <span id="reviewFormStatus" class="field-hint home-review-status" aria-live="polite"></span>
+                                <button type="submit" class="primary-btn btn-sm" id="reviewSubmitBtn">Submit Feedback</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div id="approvedReviewsList" class="review-stream" hidden></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <div>
+                <a href="index.html" class="footer-brand-link" aria-label="ScholarGo Home">
+                    <img src="images/brand/scholargo-logo-midnight.png" alt="ScholarGo" class="footer-brand-logo" decoding="async">
+                </a>
+                <p class="footer-note-primary">
+                    Verify eligibility rules and closing dates directly on the official provider website before applying.
+                    <span class="footer-contact-sep" aria-hidden="true">&bull;</span>
+                    <span class="footer-contact-inline">Contact: <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=diccis75@gmail.com" target="_blank" rel="noopener noreferrer" class="footer-contact-link">diccis75@gmail.com</a></span>
+                </p>
+            </div>
+            <div class="footer-links">
+                <a href="pages/about.html">About &amp; Memorial</a>
+                <a href="pages/donate.html">Donate (Demo)</a>
+                <a href="pages/compare.html">Compare</a>
+                <a href="legal/scholargo-tos-privacy.txt" download="ScholarGo-TOS-and-Privacy-Policy.txt" id="footerTosBtn" class="footer-tos-btn" title="Download ScholarGo Terms of Service & Privacy Policy">TOS</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/config.js?v=20261217mf2"></script>
+    <script src="js/app.js?v=20261219u5"></script>
+    <script src="js/navigation.js?v=20261217p2"></script>
+    <script defer src="js/ui-motion.js?v=20261219u3"></script>
+    <script src="js/world-map.js?v=20261219u3"></script>
+    <script src="js/home.js?v=20261219u3"></script>
+</body>
+</html>

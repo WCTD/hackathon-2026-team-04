@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account &amp; Student Dashboard | ScholarGo</title>
+    <link rel="stylesheet" href="../css/style.css?v=20261219u7">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body class="page-account">
+    <header>
+        <div class="logo">ScholarGo</div>
+        <nav></nav>
+    </header>
+
+    <main id="main-content" class="page-container narrow-container">
+        <section class="page-header">
+            <span class="hero-eyebrow">Identity, Connected Providers &amp; Privacy</span>
+            <h1>Account Dashboard &amp; Preferences</h1>
+            <p>
+                Manage your connected social sign-in methods, display timezone preferences,
+                privacy consents, and saved scholarship eligibility profile.
+            </p>
+        </section>
+
+        <div id="accountGlobalStatus" class="notice-banner is-info" aria-live="polite" hidden></div>
+
+        <!-- Guest Gateway (Redirects or guides visitors to dedicated Login / Sign Up pages) -->
+        <section id="authGatewaySection" class="section-card auth-gateway-card" hidden aria-labelledby="authGatewayHeading">
+            <span class="hero-eyebrow">Authentication Required</span>
+            <h2 id="authGatewayHeading" class="card-heading-flush">Sign in or create an account to open your Student Dashboard</h2>
+            <p class="editorial-prose">
+                Use email and password or continue with Google, GitHub, or Discord on our dedicated authentication pages.
+            </p>
+            <div class="hero-buttons">
+                <a href="login.html?next=%2Fpages%2Faccount.html" id="gatewayLoginBtn" class="primary-btn">Sign In</a>
+                <a href="signup.html?next=%2Fpages%2Faccount.html" id="gatewaySignupBtn" class="secondary-btn">Create Student Account</a>
+            </div>
+        </section>
+
+        <!-- Signed-in Account Dashboard View -->
+        <div id="signedInContainer" class="account-signed-flow" hidden>
+            <section class="section-card">
+                <div class="editorial-split-header">
+                    <div>
+                        <h2 id="accountWelcomeHeading" class="card-heading-flush">Account Overview</h2>
+                        <p id="accountIdentityMeta" class="field-hint account-identity-meta"></p>
+                    </div>
+                    <button type="button" id="accountLogoutBtn" class="logout-btn">Sign Out</button>
+                </div>
+
+                <div class="stats-row dash-stats-row">
+                    <div class="stat-card">
+                        <div class="stat-value" id="acctSavedCount">0</div>
+                        <div class="stat-label">Saved Scholarships</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="acctTrackedCount">0</div>
+                        <div class="stat-label">Self-Reported Tracker</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="acctChecklistCount">0 / 0</div>
+                        <div class="stat-label">Checklist Completed</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="acctRemindersCount">0</div>
+                        <div class="stat-label">Active Reminders (Due: <span id="acctDueCount">0</span>)</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="editorial-band">
+                <h2 class="card-heading-flush">Timezone &amp; Connected Sign-In Methods</h2>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="prefTimezone">Display &amp; Reminder Timezone (IANA)</label>
+                        <select id="prefTimezone"></select>
+                    </div>
+                </div>
+                <div class="inline-form-actions account-action-row">
+                    <button type="button" id="savePreferencesBtn" class="primary-btn">Save Preferences</button>
+                    <span id="prefSaveFeedback" class="field-hint" aria-live="polite"></span>
+                </div>
+
+                <div class="editorial-divider"></div>
+
+                <h3 class="account-subhead">Connected Social Accounts</h3>
+                <p class="field-hint">
+                    Connect social providers for faster sign-in or disconnect linked methods whenever another sign-in method remains active.
+                </p>
+                <div id="connectedProvidersList" class="connected-providers-list" aria-live="polite"></div>
+                <p id="connectedProvidersStatus" class="field-hint account-provider-hint" aria-live="polite"></p>
+            </section>
+
+            <section class="editorial-band">
+                <h2 class="card-heading-flush">Student Privacy &amp; Storage Consent</h2>
+                <div class="consent-stack">
+                    <label class="checkbox-row" for="profileConsentToggle">
+                        <input id="profileConsentToggle" type="checkbox">
+                        <span><strong>Store Student Eligibility Profile:</strong> Remember my academic &amp; eligibility profile across Discover and AI Assistant. Turning this OFF immediately deletes my saved profile fields.</span>
+                    </label>
+                    <label class="checkbox-row" for="historyConsentToggle">
+                        <input id="historyConsentToggle" type="checkbox">
+                        <span><strong>Store AI Assistant Conversation History:</strong> Save my account assistant chat history between visits.</span>
+                    </label>
+                    <div class="inline-form-actions">
+                        <button type="button" id="clearHistoryBtn" class="btn-danger btn-sm">Clear Saved Chat History</button>
+                        <button type="button" id="deleteProfileBtn" class="btn-danger btn-sm">Clear Stored Profile Fields</button>
+                    </div>
+                    <p id="consentFeedback" class="field-hint consent-feedback-line" aria-live="polite"></p>
+                </div>
+            </section>
+
+            <section id="savedProfileEditorSection" class="editorial-band" hidden>
+                <h2 class="card-heading-flush">Saved Student Profile Editor</h2>
+                <p class="field-hint">
+                    ScholarGo keeps percentages, percentiles, 10-point CGPA, 4.0 GPA, and currencies strictly separate.
+                </p>
+                <form id="accountProfileForm" class="form-grid" novalidate>
+                    <div class="form-field">
+                        <label for="profEducation">Education Level</label>
+                        <select id="profEducation">
+                            <option value="">Not set</option>
+                            <option value="school">School</option>
+                            <option value="undergraduate">Undergraduate</option>
+                            <option value="postgraduate">Postgraduate</option>
+                            <option value="diploma">Diploma</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label for="profCitizenship">Primary Citizenship Country</label>
+                        <select id="profCitizenship"><option value="">Not set</option></select>
+                    </div>
+                    <div class="form-field">
+                        <label for="profResidence">Country of Residence</label>
+                        <select id="profResidence"><option value="">Not set</option></select>
+                    </div>
+                    <div class="form-field">
+                        <label for="profDestination">Study Destination Country</label>
+                        <select id="profDestination"><option value="">Not set</option></select>
+                    </div>
+                    <div class="form-field">
+                        <label for="profState">Indian State / UT (if applicable)</label>
+                        <input id="profState" type="text" maxlength="100">
+                    </div>
+                    <div class="form-field">
+                        <label for="profCourse">Course / Stream</label>
+                        <input id="profCourse" type="text" maxlength="150">
+                    </div>
+                    <div class="form-field">
+                        <label for="profGradingScale">Primary Academic Scale</label>
+                        <select id="profGradingScale">
+                            <option value="">Not set</option>
+                            <option value="percentage_100">Percentage (0–100%)</option>
+                            <option value="percentile_100">Board Percentile (0–100)</option>
+                            <option value="cgpa_10">CGPA (0–10 Scale)</option>
+                            <option value="gpa_4">GPA (0–4.0 Scale)</option>
+                            <option value="gate_1000">GATE Score (0–1000)</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label for="profPercentage">Percentage (0–100%)</label>
+                        <input id="profPercentage" type="number" min="0" max="100" step="0.01">
+                    </div>
+                    <div class="form-field">
+                        <label for="profPercentile">Board Percentile (0–100)</label>
+                        <input id="profPercentile" type="number" min="0" max="100" step="0.01">
+                    </div>
+                    <div class="form-field">
+                        <label for="profCgpa">CGPA (0–10)</label>
+                        <input id="profCgpa" type="number" min="0" max="10" step="0.01">
+                    </div>
+                    <div class="form-field">
+                        <label for="profGpa4">4.0 GPA (0–4.0)</label>
+                        <input id="profGpa4" type="number" min="0" max="4" step="0.01">
+                    </div>
+                    <div class="form-field">
+                        <label for="profGate">GATE Score (0–1000)</label>
+                        <input id="profGate" type="number" min="0" max="1000" step="1">
+                    </div>
+                    <div class="form-field">
+                        <label for="profIncomeRupees">Annual Family Income (INR ₹)</label>
+                        <input id="profIncomeRupees" type="number" min="0" step="1000">
+                    </div>
+                    <div class="form-field">
+                        <label for="profIncomeAmount">International Income Amount</label>
+                        <input id="profIncomeAmount" type="number" min="0" step="100">
+                    </div>
+                    <div class="form-field">
+                        <label for="profIncomeCurrency">Income Currency</label>
+                        <select id="profIncomeCurrency"><option value="">Not set</option></select>
+                    </div>
+                    <div class="form-field-full inline-form-actions">
+                        <button type="submit" class="primary-btn">Save Profile Updates</button>
+                        <span id="profileSaveFeedback" class="field-hint" aria-live="polite"></span>
+                    </div>
+                </form>
+            </section>
+
+            <section class="editorial-band danger-zone-band" aria-labelledby="deleteAccountHeading">
+                <h2 id="deleteAccountHeading" class="danger-heading">Delete Account &amp; Personal Data</h2>
+                <p class="notice-banner is-warn">
+                    Permanently deletes your ScholarGo account, linked social OAuth identities, saved scholarships, application tracker entries, checklists, in-app reminders, and saved assistant profile/conversation history. Any submitted catalogue issue reports are anonymized. This action cannot be undone.
+                </p>
+                <div class="form-grid form-grid-align-end">
+                    <div class="form-field">
+                        <label for="deleteAccountConfirmInput">Type <code>DELETE</code> to confirm permanent deletion</label>
+                        <input id="deleteAccountConfirmInput" type="text" placeholder="DELETE" autocomplete="off">
+                    </div>
+                    <div>
+                        <button type="button" id="deleteAccountBtn" class="btn-danger">Permanently Delete My Account</button>
+                    </div>
+                </div>
+                <p id="deleteAccountFeedback" class="field-hint" aria-live="polite"></p>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <p>Verify eligibility rules and closing dates directly on the official provider website before applying.</p>
+            <div class="footer-links">
+                <a href="about.html">About &amp; Memorial</a>
+                <a href="donate.html">Donate (Demo)</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/config.js?v=20261217mf3"></script>
+    <script src="../js/app.js?v=20261219u5"></script>
+    <script src="../js/navigation.js?v=20261217p2"></script>
+    <script defer src="../js/ui-motion.js?v=20261219u3"></script>
+    <script src="../js/account.js?v=20261217p2"></script>
+</body>
+</html>

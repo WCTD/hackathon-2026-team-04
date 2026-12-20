@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compare Scholarships | ScholarGo</title>
+    <link rel="stylesheet" href="../css/style.css?v=20261219u7">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+</head>
+<body class="page-compare">
+    <header>
+        <div class="logo">ScholarGo</div>
+        <nav></nav>
+    </header>
+
+    <main id="main-content" class="page-container">
+        <section class="page-header">
+            <span class="hero-eyebrow">Decision Matrix • Up to 4 Opportunities</span>
+            <h1>Side-by-Side Scholarship Comparison</h1>
+            <p>
+                Compare up to 4 scholarships side-by-side in a unified sticky-header matrix without flattening currencies, grading scales, or cycle deadlines.
+            </p>
+        </section>
+
+        <section class="editorial-toolbar" aria-label="Comparison controls">
+            <div class="form-grid form-grid-align-end">
+                <div class="form-field">
+                    <label for="comparePickerSelect">Add a Scholarship (Max 4)</label>
+                    <select id="comparePickerSelect">
+                        <option value="">Loading catalogue options...</option>
+                    </select>
+                </div>
+                <div class="inline-form-actions">
+                    <button type="button" id="addCompareBtn" class="primary-btn">Add to Comparison</button>
+                    <button type="button" id="clearCompareBtn" class="btn-subtle">Clear Selection</button>
+                    <a href="discover.html" class="secondary-btn">Browse in Discover</a>
+                </div>
+            </div>
+            <div id="compareStatusBanner" class="notice-banner compare-status-banner" aria-live="polite" hidden></div>
+        </section>
+
+        <section id="compareTableSection" class="editorial-matrix-band" aria-label="Comparison matrix">
+            <div id="compareEmptyState" class="notice-banner is-info">
+                Select 1 to 4 scholarships from Discover, Saved, or the picker above to compare eligibility, awards, deadlines, and document checklists.
+            </div>
+            <div id="compareTableWrap" class="compare-table-wrap" hidden>
+                <table class="compare-table" id="compareTable">
+                    <thead id="compareHead"></thead>
+                    <tbody id="compareBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <p>Verify eligibility rules and closing dates directly on the official provider website before applying.</p>
+            <div class="footer-links">
+                <a href="about.html">About &amp; Memorial</a>
+                <a href="donate.html">Donate (Demo)</a>
+                <a href="impact.html">Impact</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/config.js?v=20261216a"></script>
+    <script src="../js/app.js?v=20261219u5"></script>
+    <script src="../js/navigation.js?v=20261217p2"></script>
+    <script defer src="../js/ui-motion.js?v=20261219u3"></script>
+    <script src="../js/compare.js?v=20261217p5"></script>
+</body>
+</html>
