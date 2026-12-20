@@ -53,3 +53,15 @@ services:
 
       - key: GOOGLE_REDIRECT_URI
         sync: false
+
+      - key: GITHUB_CLIENT_ID
+        sync: false
+
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+
+      - key: DISCORD_CLIENT_ID
+        sync: false
+
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
