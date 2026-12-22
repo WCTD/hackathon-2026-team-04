@@ -1,5 +1,11 @@
 {
   "platform": {
-    "apiRuntime": "node:20"
+    "apiRuntime": "python:3.11"
+  },
+  "mimeTypes": {
+    ".json": "application/json",
+    ".svg": "image/svg+xml",
+    ".webp": "image/webp",
+    ".txt": "text/plain"
   }
 }
