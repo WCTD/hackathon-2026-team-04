@@ -104,3 +104,28 @@ def proxy_to_render(req: func.HttpRequest) -> func.HttpResponse:
         status_code=upstream.status_code,
         headers=response_headers,
     )
+    
+    response_headers = {
+        key: value
+        for key, value in upstream.headers.items()
+        if key.lower() not in RESPONSE_SKIP_HEADERS
+        and key.lower() != "set-cookie"
+    }
+
+    response = func.HttpResponse(
+        body=upstream.content,
+        status_code=upstream.status_code,
+        headers=response_headers,
+    )
+
+    cookies = []
+    if hasattr(upstream.raw.headers, "getlist"):
+        cookies = upstream.raw.headers.getlist("Set-Cookie")
+    elif upstream.headers.get("Set-Cookie"):
+        cookies = [upstream.headers.get("Set-Cookie")]
+
+    for cookie in cookies:
+        response.headers.add("Set-Cookie", cookie)
+
+    response.headers["X-Proxy-Cookie-Count"] = str(len(cookies))
+    return response
