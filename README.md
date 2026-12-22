@@ -29,7 +29,7 @@ ScholarGO addresses the gap between students seeking financial assistance and or
 
 ## Problem Statement
 
-Students face financial barriers, fragmented scholarship information, complex eligibility requirements and unequal access to career guidance. Even when a scholarship exists, a student may never discover it before the deadline.
+Students face financial barriers; fragmented scholarship information, complex eligibility requirements and unequal access to career guidance. Even when a scholarship exists, a student may never discover it before the deadline.
 
 ## Global Statistics
 
