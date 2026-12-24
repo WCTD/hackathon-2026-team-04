@@ -58,6 +58,61 @@ jobs:
           print("Pre-seeded database ready:", db_path)
           PY
           rm -rf api/backend/__pycache__
+      - name: Write runtime_config.json from GitHub Actions secrets
+        env:
+          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+          DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
+          DISCORD_REDIRECT_URI: ${{ secrets.DISCORD_REDIRECT_URI }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+          GITHUB_CLIENT_ID: ${{ secrets.GITHUB_CLIENT_ID }}
+          GITHUB_CLIENT_SECRET: ${{ secrets.GITHUB_CLIENT_SECRET }}
+          GITHUB_REDIRECT_URI: ${{ secrets.GITHUB_REDIRECT_URI }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REDIRECT_URI: ${{ secrets.GOOGLE_REDIRECT_URI }}
+          SCHOLARGO_ALLOWED_ORIGINS: ${{ secrets.SCHOLARGO_ALLOWED_ORIGINS }}
+          SCHOLARGO_COOKIE_SECURE: ${{ secrets.SCHOLARGO_COOKIE_SECURE }}
+          SCHOLARGO_DATABASE: ${{ secrets.SCHOLARGO_DATABASE }}
+          SCHOLARGO_ENV: ${{ secrets.SCHOLARGO_ENV }}
+          SCHOLARGO_FRONTEND_ORIGIN: ${{ secrets.SCHOLARGO_FRONTEND_ORIGIN }}
+          SCHOLARGO_SECRET_KEY: ${{ secrets.SCHOLARGO_SECRET_KEY }}
+          SCHOLARGO_SERVE_FRONTEND: ${{ secrets.SCHOLARGO_SERVE_FRONTEND }}
+          SCHOLARGO_TRUST_PROXY: ${{ secrets.SCHOLARGO_TRUST_PROXY }}
+          SCHOLARGO_TRUST_PROXY_HOPS: ${{ secrets.SCHOLARGO_TRUST_PROXY_HOPS }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          keys = [
+              "DISCORD_CLIENT_ID",
+              "DISCORD_CLIENT_SECRET",
+              "DISCORD_REDIRECT_URI",
+              "GEMINI_API_KEY",
+              "GEMINI_MODEL",
+              "GITHUB_CLIENT_ID",
+              "GITHUB_CLIENT_SECRET",
+              "GITHUB_REDIRECT_URI",
+              "GOOGLE_CLIENT_ID",
+              "GOOGLE_CLIENT_SECRET",
+              "GOOGLE_REDIRECT_URI",
+              "SCHOLARGO_ALLOWED_ORIGINS",
+              "SCHOLARGO_COOKIE_SECURE",
+              "SCHOLARGO_DATABASE",
+              "SCHOLARGO_ENV",
+              "SCHOLARGO_FRONTEND_ORIGIN",
+              "SCHOLARGO_SECRET_KEY",
+              "SCHOLARGO_SERVE_FRONTEND",
+              "SCHOLARGO_TRUST_PROXY",
+              "SCHOLARGO_TRUST_PROXY_HOPS",
+          ]
+          config = {k: os.environ[k].strip() for k in keys if os.environ.get(k, "").strip()}
+          out_path = Path("api/runtime_config.json")
+          out_path.write_text(json.dumps(config), encoding="utf-8")
+          print(f"Wrote {len(config)} runtime config key(s) to {out_path} (values masked).")
+          PY
       - uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
