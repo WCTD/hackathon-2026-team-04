@@ -1,3 +1,4 @@
+
 import logging
 from urllib.parse import urlsplit
 
@@ -35,7 +36,9 @@ RESPONSE_SKIP_HEADERS = frozenset({
 
 REQUEST_TIMEOUT_SECONDS = 55
 
-app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
+app = func.FunctionApp(
+    http_auth_level=func.AuthLevel.ANONYMOUS
+)
 
 
 @app.route(
@@ -43,13 +46,19 @@ app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
     methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
 )
 def proxy_to_render(req: func.HttpRequest) -> func.HttpResponse:
-    raw_route = (req.route_params.get("route") or "").lstrip("/")
+
+    raw_route = (
+        req.route_params.get("route") or ""
+    ).lstrip("/")
+
     query = urlsplit(req.url).query
+
     target_url = (
         f"{RENDER_BACKEND_ORIGIN}/api/{raw_route}"
         if raw_route
         else f"{RENDER_BACKEND_ORIGIN}/api"
     )
+
     if query:
         target_url = f"{target_url}?{query}"
 
@@ -58,8 +67,11 @@ def proxy_to_render(req: func.HttpRequest) -> func.HttpResponse:
         for key, value in req.headers.items()
         if key.lower() not in HOP_BY_HOP_HEADERS
     }
+
     req_url = urlsplit(req.url)
+
     forward_headers["X-Forwarded-Proto"] = "https"
+
     if req_url.netloc:
         forward_headers["X-Forwarded-Host"] = req_url.netloc
 
@@ -78,33 +90,33 @@ def proxy_to_render(req: func.HttpRequest) -> func.HttpResponse:
             allow_redirects=False,
             timeout=REQUEST_TIMEOUT_SECONDS,
         )
+
     except requests.exceptions.Timeout:
-        logging.warning("Render proxy timed out for %s %s", req.method, target_url)
+        logging.warning(
+            "Render proxy timed out for %s %s",
+            req.method,
+            target_url,
+        )
+
         return func.HttpResponse(
             '{"status":"error","message":"Backend is waking up. Please try again in a few seconds."}',
             status_code=504,
             mimetype="application/json",
         )
+
     except Exception:
-        logging.exception("Render proxy failed for %s %s", req.method, target_url)
+        logging.exception(
+            "Render proxy failed for %s %s",
+            req.method,
+            target_url,
+        )
+
         return func.HttpResponse(
             '{"status":"error","message":"Could not reach backend service."}',
             status_code=502,
             mimetype="application/json",
         )
 
-    response_headers = {
-        key: value
-        for key, value in upstream.headers.items()
-        if key.lower() not in RESPONSE_SKIP_HEADERS
-    }
-
-    return func.HttpResponse(
-        body=upstream.content,
-        status_code=upstream.status_code,
-        headers=response_headers,
-    )
-    
     response_headers = {
         key: value
         for key, value in upstream.headers.items()
@@ -119,13 +131,14 @@ def proxy_to_render(req: func.HttpRequest) -> func.HttpResponse:
     )
 
     cookies = []
+
     if hasattr(upstream.raw.headers, "getlist"):
         cookies = upstream.raw.headers.getlist("Set-Cookie")
+
     elif upstream.headers.get("Set-Cookie"):
         cookies = [upstream.headers.get("Set-Cookie")]
 
     for cookie in cookies:
         response.headers.add("Set-Cookie", cookie)
 
-    response.headers["X-Proxy-Cookie-Count"] = str(len(cookies))
     return response
