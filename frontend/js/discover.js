@@ -1266,7 +1266,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const url = qs ? `/scholarships?${qs}` : "/scholarships";
             const resp = await window.ScholarGoApi.request(url);
             const data = await resp.json().catch(() => ({}));
-                       if (!resp.ok) {
+            if (!resp.ok) {
                 summaryBanner.className = "notice-banner is-err discover-summary-pill";
                 summaryBanner.textContent =
                     data.message ||
@@ -1275,7 +1275,6 @@ document.addEventListener("DOMContentLoaded", () => {
                         : `Scholarship API unavailable (HTTP ${resp.status}). Please try again shortly.`);
                 resultsEl.replaceChildren();
                 return;
-            }
             }
             summaryBanner.className = data.has_actionable_matches
                 ? "notice-banner is-ok discover-summary-pill"
