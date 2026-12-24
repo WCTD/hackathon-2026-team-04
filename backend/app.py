@@ -107,10 +107,10 @@ from update_database import migrate
 
 load_dotenv()
 
-RAW_GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or "").strip()
+RAW_GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or "").strip().strip('"').strip("'")
 GEMINI_CONFIGURED = bool(RAW_GEMINI_API_KEY) and not is_placeholder_value(RAW_GEMINI_API_KEY) and genai is not None
 GEMINI_API_KEY = RAW_GEMINI_API_KEY if GEMINI_CONFIGURED else None
-GEMINI_TIMEOUT_SECONDS = max(1.0, float(os.environ.get("SCHOLARGO_GEMINI_TIMEOUT_SECONDS", "10.0") or 10.0))
+GEMINI_TIMEOUT_SECONDS = max(1.0, float(os.environ.get("SCHOLARGO_GEMINI_TIMEOUT_SECONDS", "18.0") or 18.0))
 GEMINI_MAX_CONCURRENCY = max(1, min(16, int(os.environ.get("SCHOLARGO_GEMINI_MAX_CONCURRENCY", "4") or 4)))
 _GEMINI_SEMAPHORE = threading.BoundedSemaphore(GEMINI_MAX_CONCURRENCY)
 _GEMINI_EXECUTOR = ThreadPoolExecutor(max_workers=GEMINI_MAX_CONCURRENCY, thread_name_prefix="scholargo-gemini")
@@ -130,8 +130,47 @@ def _build_gemini_client():
 
 gemini_client = _build_gemini_client()
 
-# This is the model configured for Gemini extraction.
-GEMINI_MODEL = (os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite").strip()
+# Primary model configured for Gemini extraction, plus automatic fallback chain
+# so an outdated or misspelled GEMINI_MODEL secret never silently breaks live AI.
+GEMINI_MODEL = (os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite").strip().strip('"').strip("'")
+GEMINI_FALLBACK_MODELS = (
+    "gemini-3.5-flash-lite",
+    "gemini-3.6-flash",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+)
+
+
+def _candidate_gemini_models(preferred_model=None):
+    """Return deduplicated ordered list of Gemini model IDs to attempt."""
+    ordered = []
+    for candidate in (preferred_model or GEMINI_MODEL, *GEMINI_FALLBACK_MODELS):
+        cleaned = str(candidate or "").strip().strip('"').strip("'")
+        if cleaned.startswith("models/"):
+            cleaned = cleaned[len("models/"):].strip()
+        if cleaned and cleaned not in ordered:
+            ordered.append(cleaned)
+    return ordered
+
+
+def _classify_gemini_error(exc):
+    """Return a safe, non-sensitive diagnostic code for a Gemini API failure."""
+    if exc is None:
+        return None
+    if isinstance(exc, TimeoutError):
+        return "timeout"
+    msg = f"{type(exc).__name__}: {exc}".casefold()
+    if any(tok in msg for tok in ("api key", "api_key", "permission_denied", "unauthenticated", "401", "403", "invalid key")):
+        return "auth_error"
+    if any(tok in msg for tok in ("resource_exhausted", "quota", "rate limit", "429", "too many requests")):
+        return "quota_exceeded"
+    if any(tok in msg for tok in ("not_found", "404", "is not found", "does not exist", "unsupported model", "not supported for generatecontent")):
+        return "model_not_found"
+    if any(tok in msg for tok in ("deadline", "timed out", "timeout", "504")):
+        return "timeout"
+    if any(tok in msg for tok in ("invalid_argument", "400", "schema", "response_schema")):
+        return "invalid_request"
+    return "api_error"
 
 
 def _generate_gemini_content_with_timeout(**kwargs):
@@ -158,6 +197,47 @@ def _generate_gemini_content_with_timeout(**kwargs):
     except FuturesTimeoutError as exc:
         future.cancel()
         raise TimeoutError(f"Gemini request timed out after {GEMINI_TIMEOUT_SECONDS}s.") from exc
+
+
+def _generate_gemini_with_model_fallback(*, contents, config=None, preferred_model=None):
+    """Try the preferred Gemini model, then fall back across known-good models on model/request errors.
+
+    Returns (response, model_used). Stops early on auth_error since switching models cannot fix a bad API key.
+    """
+    last_exc = None
+    for model_name in _candidate_gemini_models(preferred_model):
+        call_kwargs = {"model": model_name, "contents": contents}
+        if config is not None:
+            call_kwargs["config"] = config
+        try:
+            resp = _generate_gemini_content_with_timeout(**call_kwargs)
+            return resp, model_name
+        except Exception as exc:
+            last_exc = exc
+            err_code = _classify_gemini_error(exc)
+            # If the strict JSON schema was rejected, retry once on the same model with plain JSON MIME type.
+            if err_code == "invalid_request" and isinstance(config, dict) and "response_schema" in config:
+                relaxed_config = {k: v for k, v in config.items() if k not in ("response_schema", "temperature")}
+                try:
+                    resp = _generate_gemini_content_with_timeout(
+                        model=model_name,
+                        contents=contents,
+                        config=relaxed_config or {"response_mime_type": "application/json"},
+                    )
+                    return resp, model_name
+                except Exception as relaxed_exc:
+                    last_exc = relaxed_exc
+                    err_code = _classify_gemini_error(relaxed_exc)
+            if err_code == "auth_error":
+                raise
+            app.logger.warning(
+                "Gemini model '%s' failed (%s); trying next fallback model if available.",
+                model_name,
+                err_code,
+            )
+    if last_exc is not None:
+        raise last_exc
+    raise RuntimeError("No Gemini models available.")
 
 
 # ==========================================
@@ -229,7 +309,7 @@ if TRUST_PROXY:
     )
 
 ASSISTANT_AUTH_LIMIT = max(1, int(os.environ.get("SCHOLARGO_ASSISTANT_AUTH_LIMIT", "30") or 30))
-ASSISTANT_ANON_LIMIT = max(1, int(os.environ.get("SCHOLARGO_ASSISTANT_ANON_LIMIT", "15") or 15))
+ASSISTANT_ANON_LIMIT = max(1, int(os.environ.get("SCHOLARGO_ASSISTANT_ANON_LIMIT", "60") or 60))
 ASSISTANT_WINDOW_SECONDS = max(1, int(os.environ.get("SCHOLARGO_ASSISTANT_WINDOW_SECONDS", "300") or 300))
 
 REGISTER_IP_LIMIT = max(1, int(os.environ.get("SCHOLARGO_REGISTER_IP_LIMIT", "5") or 5))
@@ -482,20 +562,24 @@ choices, empty string for missing state/course, and -1 for missing numbers.
         "required": ["is_scholarship_related", "education", "state", "course", "clear_fields"]
     }
 
-    response = _generate_gemini_content_with_timeout(
-        model=GEMINI_MODEL,
+    response, model_used = _generate_gemini_with_model_fallback(
         contents=prompt,
         config={
             "response_mime_type": "application/json",
             "response_schema": schema,
-            "temperature": 0.1
-        }
+        },
+        preferred_model=GEMINI_MODEL,
     )
-    if not response.text:
+    raw_text = (getattr(response, "text", None) or "").strip()
+    if not raw_text:
         raise ValueError("Gemini returned an empty response.")
-    result = json.loads(response.text)
+    if raw_text.startswith("```"):
+        raw_text = re.sub(r"^```(?:json)?\s*", "", raw_text)
+        raw_text = re.sub(r"\s*```$", "", raw_text).strip()
+    result = json.loads(raw_text)
     if not isinstance(result, dict):
         raise ValueError("Gemini returned an invalid response.")
+    result["_gemini_model_used"] = model_used
     return result
 
 
@@ -553,14 +637,34 @@ def interpret_student_message_fallback(message):
         "clear_fields": []
     }
 
-    if re.search(r"\b(undergraduate|undergrad|ug|b\.?tech|btech|bachelor)\b", folded):
+    if re.search(r"\b(undergraduate|undergrad|ug|b\.?tech|btech|b\.?sc|bsc|b\.?com|bcom|b\.?a\.?|bachelor|bachelors)\b", folded):
         details["education"] = "undergraduate"
-    elif re.search(r"\b(postgraduate|postgrad|pg|m\.?tech|mtech|master)\b", folded):
+    elif re.search(r"\b(postgraduate|postgrad|pg|m\.?tech|mtech|m\.?sc|msc|mba|phd|ph\.d|doctorate|doctoral|master|masters)\b", folded):
         details["education"] = "postgraduate"
     elif re.search(r"\b(diploma|polytechnic|iti)\b", folded):
         details["education"] = "diploma"
-    elif re.search(r"\b(school student|currently in class\s*(?:[1-9]|1[0-2]|x|xi|xii)|studying in class\s*(?:[1-9]|1[0-2]|x|xi|xii))\b", folded):
+    elif re.search(
+        r"\b(school student|high school|senior secondary|class\s*(?:[1-9]|1[0-2]|x|xi|xii)\s*student|"
+        r"currently in class\s*(?:[1-9]|1[0-2]|x|xi|xii)|studying in class\s*(?:[1-9]|1[0-2]|x|xi|xii)|"
+        r"in\s+(?:class|grade|std)\s*(?:[1-9]|1[0-2]|x|xi|xii)|(?:9th|10th|11th|12th)\s*(?:class|grade|std|student))\b",
+        folded,
+    ):
         details["education"] = "school"
+
+    class_match = re.search(
+        r"\b(?:class|grade|std)\s*(1[0-2]|[1-9])\b|\b(1[0-2]|9)(?:th)\s*(?:class|grade|std|student)\b",
+        folded,
+    )
+    if class_match:
+        raw_cls = class_match.group(1) or class_match.group(2)
+        if raw_cls and raw_cls.isdigit():
+            details["current_class"] = int(raw_cls)
+    elif re.search(r"\bclass\s*xii\b", folded):
+        details["current_class"] = 12
+    elif re.search(r"\bclass\s*xi\b", folded):
+        details["current_class"] = 11
+    elif re.search(r"\bclass\s*x\b", folded):
+        details["current_class"] = 10
 
     state_aliases = {
         "up": "Uttar Pradesh", "uttar pradesh": "Uttar Pradesh",
@@ -584,6 +688,41 @@ def interpret_student_message_fallback(message):
     )
     if course_match:
         details["course"] = course_match.group(1).strip(" .")
+    else:
+        known_courses = (
+            ("computer science", "Computer Science"),
+            ("data science", "Data Science"),
+            ("artificial intelligence", "Artificial Intelligence"),
+            ("machine learning", "Machine Learning"),
+            ("mechanical engineering", "Mechanical Engineering"),
+            ("electrical engineering", "Electrical Engineering"),
+            ("civil engineering", "Civil Engineering"),
+            ("engineering", "Engineering"),
+            ("b.tech", "B.Tech"),
+            ("btech", "B.Tech"),
+            ("m.tech", "M.Tech"),
+            ("mtech", "M.Tech"),
+            ("mbbs", "MBBS"),
+            ("medicine", "Medicine"),
+            ("medical", "Medical"),
+            ("stem", "STEM"),
+            ("mba", "MBA"),
+            ("bba", "BBA"),
+            ("commerce", "Commerce"),
+            ("economics", "Economics"),
+            ("law", "Law"),
+            ("architecture", "Architecture"),
+            ("design", "Design"),
+            ("nursing", "Nursing"),
+            ("pharmacy", "Pharmacy"),
+            ("biotechnology", "Biotechnology"),
+            ("physics", "Physics"),
+            ("mathematics", "Mathematics"),
+        )
+        for token, canonical_course in known_courses:
+            if re.search(rf"\b{re.escape(token)}\b", folded):
+                details["course"] = canonical_course
+                break
 
     income_match = re.search(
         r"(?:family\s+income|annual\s+income|income)\D{0,20}"
@@ -656,8 +795,10 @@ def interpret_student_message_fallback(message):
         if code:
             details["citizenship_countries"] = [code]
             details["indian_citizen"] = "yes" if code == "IN" else "no"
-    elif not explicit_non_indian_phrase and re.search(r"\b(?:from\s+india|indian\s+student|i\s+am\s+indian)\b", folded):
+    elif not explicit_non_indian_phrase and re.search(r"\b(?:from\s+india|student\s+in\s+india|in\s+india|indian\s+student|i\s+am\s+indian)\b", folded):
         details["indian_citizen"] = "yes"
+        if not details["citizenship_countries"]:
+            details["citizenship_countries"] = ["IN"]
         details["citizenship_countries"] = ["IN"]
         if not details.get("residence_country"):
             details["residence_country"] = "IN"
@@ -7315,6 +7456,8 @@ def scholargo_assistant():
             }
 
     assistant_mode = "gemini" if GEMINI_CONFIGURED else "local_fallback"
+    gemini_error_code = None if GEMINI_CONFIGURED else "not_configured"
+    gemini_model_used = None
     pending_field = (
         session.get("assistant_pending_field")
         if session.get("user_id")
@@ -7324,12 +7467,18 @@ def scholargo_assistant():
 
     if details is not None:
         assistant_mode = "pending_answer"
+        gemini_error_code = None
     else:
         try:
             details = interpret_student_message(message)
-        except Exception:
+            gemini_model_used = details.pop("_gemini_model_used", GEMINI_MODEL) if isinstance(details, dict) else None
+            gemini_error_code = None
+        except Exception as exc:
             if GEMINI_CONFIGURED:
-                app.logger.exception("Gemini interpretation failed; using local parser.")
+                gemini_error_code = _classify_gemini_error(exc)
+                app.logger.exception("Gemini interpretation failed (%s); using local parser.", gemini_error_code)
+            else:
+                gemini_error_code = "not_configured"
             details = interpret_student_message_fallback(message)
             assistant_mode = "local_fallback"
 
@@ -7404,6 +7553,8 @@ def scholargo_assistant():
             "easter_egg": False,
             "assistant_mode": assistant_mode,
             "gemini_configured": GEMINI_CONFIGURED,
+            "gemini_model_used": gemini_model_used,
+            "gemini_error_code": gemini_error_code,
             "lang": lang,
             "count": 0,
             "has_actionable_matches": False,
@@ -7864,6 +8015,8 @@ def scholargo_assistant():
         },
         "assistant_mode": assistant_mode,
         "gemini_configured": GEMINI_CONFIGURED,
+        "gemini_model_used": gemini_model_used,
+        "gemini_error_code": gemini_error_code,
         "is_non_india_student": non_india_student,
         "lang": "en",
         "logged_in": bool(logged_in_uid),
@@ -8078,21 +8231,24 @@ DETERMINISTIC ASSESSMENT:
 DOCUMENT READINESS:
 {json.dumps(readiness, ensure_ascii=False)}
 """
-            gemini_resp = _generate_gemini_content_with_timeout(
-                model=GEMINI_MODEL,
+            gemini_resp, _explain_model = _generate_gemini_with_model_fallback(
                 contents=explain_prompt,
+                preferred_model=GEMINI_MODEL,
             )
             candidate_text = clean_plain_text(getattr(gemini_resp, "text", "") or "", 2500, preserve_newlines=True)
             if candidate_text:
                 ai_summary = candidate_text
                 ai_summary_source = "gemini"
-        except Exception:
-            app.logger.exception("Gemini scholarship explanation failed; returning deterministic grounded explanation.")
+                explain_error_code = None
+        except Exception as exc:
+            explain_error_code = _classify_gemini_error(exc)
+            app.logger.exception("Gemini scholarship explanation failed (%s); returning deterministic grounded explanation.", explain_error_code)
 
     return jsonify({
         "status": "success",
         "lang": lang,
         "gemini_configured": GEMINI_CONFIGURED,
+        "gemini_error_code": locals().get("explain_error_code", None if ai_summary_source == "gemini" else ("not_configured" if not GEMINI_CONFIGURED else None)),
         "ai_summary_source": ai_summary_source,
         "ai_summary": ai_summary,
         "verified_facts": verified_facts,
