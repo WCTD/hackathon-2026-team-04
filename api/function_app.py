@@ -26,10 +26,13 @@ DEFAULT_SITE_ORIGIN = "https://ashy-rock-0e2c7060f.8.azurestaticapps.net"
 
 SESSION_HEADER_NAME = "X-ScholarGo-Session"
 SESSION_CLEAR_HEADER_NAME = "X-ScholarGo-Session-Clear"
+SESSION_SNAPSHOT_SEP = "~"
+SESSION_SNAPSHOT_TTL_SECONDS = 60 * 60 * 24 * 7
 OAUTH_STATE_PREFIX = "sg1."
 OAUTH_STATE_TTL_SECONDS = 600
 _OAUTH_START_RE = re.compile(r"^/api/auth/(google|github|discord)/start$")
 _OAUTH_CALLBACK_RE = re.compile(r"^/api/auth/(google|github|discord)/callback$")
+_EXPLICIT_LOGOUT_ROUTES = {("POST", "/api/logout"), ("DELETE", "/api/account")}
 
 
 def _load_bundled_runtime_config() -> None:
@@ -196,6 +199,160 @@ def _mark_oauth_state_used(token: str) -> bool:
         return True
 
 
+def _build_user_snapshot(cipher: Fernet, user_id: int) -> str:
+    """Encrypt non-sensitive user profile + OAuth identity links for cross-worker hydration.
+
+    Password hashes are never included. Encrypted with a Fernet key derived from
+    SCHOLARGO_SECRET_KEY so clients cannot read, forge, or tamper with it.
+    """
+    try:
+        conn = sqlite3.connect(RUNTIME_DB_PATH, timeout=10.0)
+        conn.row_factory = sqlite3.Row
+        try:
+            row = conn.execute(
+                "SELECT id, full_name, email, role, preferred_language, timezone "
+                "FROM users WHERE id = ?",
+                (int(user_id),),
+            ).fetchone()
+            if not row:
+                return ""
+            identities = [
+                [
+                    str(r["provider"]),
+                    str(r["provider_subject"]),
+                    str(r["email_at_link"] or ""),
+                    1 if int(r["email_verified"] or 0) else 0,
+                ]
+                for r in conn.execute(
+                    "SELECT provider, provider_subject, email_at_link, email_verified "
+                    "FROM user_oauth_identities WHERE user_id = ? ORDER BY provider",
+                    (int(user_id),),
+                ).fetchall()
+            ]
+        finally:
+            conn.close()
+        payload = {
+            "id": int(row["id"]),
+            "fn": str(row["full_name"] or ""),
+            "em": str(row["email"] or ""),
+            "rl": "admin" if row["role"] == "admin" else "student",
+            "lg": "hi" if row["preferred_language"] == "hi" else "en",
+            "tz": str(row["timezone"] or "Asia/Kolkata"),
+            "oi": identities,
+        }
+        return cipher.encrypt(json.dumps(payload, separators=(",", ":")).encode("utf-8")).decode("ascii")
+    except Exception:
+        logging.exception("Failed to build cross-worker user snapshot.")
+        return ""
+
+
+def _hydrate_user_from_snapshot(cipher: Fernet, snapshot_tok: str, expected_uid: int) -> int | None:
+    """Ensure the authenticated user exists in this worker's /tmp SQLite DB.
+
+    Returns the local SQLite users.id on this worker (which may differ from
+    expected_uid if another worker assigned a different AUTOINCREMENT id).
+    """
+    try:
+        raw = cipher.decrypt(snapshot_tok.encode("ascii"), ttl=SESSION_SNAPSHOT_TTL_SECONDS)
+        snap = json.loads(raw.decode("utf-8"))
+        if not isinstance(snap, dict):
+            return None
+        snap_uid = int(snap.get("id"))
+        if snap_uid != int(expected_uid):
+            return None
+        email = str(snap.get("em") or "").strip()
+        full_name = str(snap.get("fn") or "").strip() or "ScholarGo Student"
+        role = "admin" if snap.get("rl") == "admin" else "student"
+        pref_lang = "hi" if snap.get("lg") == "hi" else "en"
+        tz = str(snap.get("tz") or "Asia/Kolkata").strip() or "Asia/Kolkata"
+        raw_identities = snap.get("oi") if isinstance(snap.get("oi"), list) else []
+        if not email:
+            return None
+    except (InvalidToken, ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+    try:
+        conn = sqlite3.connect(RUNTIME_DB_PATH, timeout=10.0)
+        try:
+            conn.execute("PRAGMA foreign_keys = ON")
+            local_uid: int | None = None
+
+            # 1. Match existing user by linked OAuth identity first.
+            for item in raw_identities:
+                if not isinstance(item, list) or len(item) < 2:
+                    continue
+                prov, subj = str(item[0]), str(item[1])
+                if not prov or not subj:
+                    continue
+                found = conn.execute(
+                    "SELECT user_id FROM user_oauth_identities WHERE provider = ? AND provider_subject = ?",
+                    (prov, subj),
+                ).fetchone()
+                if found:
+                    local_uid = int(found[0])
+                    break
+
+            # 2. Match existing user by case-insensitive email.
+            if local_uid is None:
+                found_email = conn.execute(
+                    "SELECT id FROM users WHERE LOWER(email) = LOWER(?)",
+                    (email,),
+                ).fetchone()
+                if found_email:
+                    local_uid = int(found_email[0])
+
+            # 3. Insert user row on this worker (preserve id if free, otherwise autoincrement).
+            if local_uid is None:
+                id_taken = conn.execute(
+                    "SELECT id FROM users WHERE id = ?",
+                    (snap_uid,),
+                ).fetchone()
+                if not id_taken:
+                    conn.execute(
+                        "INSERT OR IGNORE INTO users "
+                        "(id, full_name, email, password_hash, role, preferred_language, timezone) "
+                        "VALUES (?, ?, ?, '!hydrated-cross-worker', ?, ?, ?)",
+                        (snap_uid, full_name, email, role, pref_lang, tz),
+                    )
+                    recheck = conn.execute(
+                        "SELECT id FROM users WHERE LOWER(email) = LOWER(?)",
+                        (email,),
+                    ).fetchone()
+                    local_uid = int(recheck[0]) if recheck else snap_uid
+                else:
+                    cur = conn.execute(
+                        "INSERT INTO users "
+                        "(full_name, email, password_hash, role, preferred_language, timezone) "
+                        "VALUES (?, ?, '!hydrated-cross-worker', ?, ?, ?)",
+                        (full_name, email, role, pref_lang, tz),
+                    )
+                    local_uid = int(cur.lastrowid)
+
+            # 4. Ensure linked OAuth identities exist for this local user_id.
+            for item in raw_identities:
+                if not isinstance(item, list) or len(item) < 2:
+                    continue
+                prov = str(item[0]).strip()
+                subj = str(item[1]).strip()
+                email_at_link = str(item[2]) if len(item) > 2 else email
+                email_verified = 1 if (len(item) > 3 and int(item[3] or 0)) else 0
+                if prov and subj:
+                    conn.execute(
+                        "INSERT OR IGNORE INTO user_oauth_identities "
+                        "(user_id, provider, provider_subject, email_at_link, email_verified) "
+                        "VALUES (?, ?, ?, ?, ?)",
+                        (local_uid, prov, subj, email_at_link, email_verified),
+                    )
+
+            conn.commit()
+            return local_uid
+        finally:
+            conn.close()
+    except Exception:
+        logging.exception("Failed to hydrate user snapshot on worker instance.")
+        return None
+
+
 def _extract_session_cookie_value(set_cookie_values: list[str], cookie_name: str) -> tuple[bool, str]:
     """Return (found, value) for cookie_name from outgoing Set-Cookie header strings."""
     found = False
@@ -233,6 +390,9 @@ class _AzureSessionBridgeMiddleware:
 
     - Mirrors Flask's signed session cookie via X-ScholarGo-Session header (same
       HMAC-signed payload validated by Flask's own session serializer and CSRF).
+    - Attaches a Fernet-encrypted non-sensitive user snapshot (~<token>) so users
+      stay signed in seamlessly even when Azure routes requests across multiple
+      ephemeral /tmp SQLite worker instances.
     - Seals OAuth pending state (state, nonce, PKCE verifier) in a Fernet-encrypted
       state parameter so Google/GitHub/Discord logins succeed without Set-Cookie.
     - Passes the newly signed session back via URL fragment (#sg_session=...) on
@@ -248,6 +408,20 @@ class _AzureSessionBridgeMiddleware:
     def _has_cookie(self, environ: dict) -> bool:
         raw = environ.get("HTTP_COOKIE") or ""
         return any(p.strip().startswith(f"{self._cookie_name}=") for p in raw.split(";"))
+
+    def _seal_session_value(self, session_val: str) -> str:
+        """Append Fernet-encrypted user snapshot when session holds an authenticated user_id."""
+        if not session_val or SESSION_SNAPSHOT_SEP in session_val:
+            return session_val
+        try:
+            sess_data = self._serializer.loads(session_val)
+            if isinstance(sess_data, dict) and sess_data.get("user_id") is not None:
+                snap = _build_user_snapshot(self._cipher, int(sess_data["user_id"]))
+                if snap:
+                    return f"{session_val}{SESSION_SNAPSHOT_SEP}{snap}"
+        except Exception:
+            pass
+        return session_val
 
     def _handle_oauth_callback_inbound(self, environ: dict, provider: str) -> None:
         qs = environ.get("QUERY_STRING") or ""
@@ -289,11 +463,40 @@ class _AzureSessionBridgeMiddleware:
 
     def __call__(self, environ: dict, start_response):
         path = environ.get("PATH_INFO") or ""
+        method = (environ.get("REQUEST_METHOD") or "GET").upper()
+        is_explicit_logout = (method, path) in _EXPLICIT_LOGOUT_ROUTES
 
-        # Inbound: restore Flask session cookie from X-ScholarGo-Session header when cookie absent.
-        header_session = (environ.get("HTTP_X_SCHOLARGO_SESSION") or "").strip()
-        if header_session and not self._has_cookie(environ):
-            _inject_session_cookie(environ, self._cookie_name, header_session)
+        # Inbound: restore Flask session cookie (and hydrate user on cold worker) from X-ScholarGo-Session.
+        raw_header_session = (environ.get("HTTP_X_SCHOLARGO_SESSION") or "").strip()
+        inbound_cookie = ""
+        inbound_had_snapshot = False
+        remapped_session_cookie = ""
+
+        if raw_header_session and not self._has_cookie(environ):
+            if SESSION_SNAPSHOT_SEP in raw_header_session:
+                inbound_cookie, snapshot_tok = raw_header_session.split(SESSION_SNAPSHOT_SEP, 1)
+                inbound_cookie = inbound_cookie.strip()
+                snapshot_tok = snapshot_tok.strip()
+                inbound_had_snapshot = bool(snapshot_tok)
+            else:
+                inbound_cookie = raw_header_session
+                snapshot_tok = ""
+
+            if inbound_cookie and snapshot_tok:
+                try:
+                    sess_data = self._serializer.loads(inbound_cookie)
+                    if isinstance(sess_data, dict) and sess_data.get("user_id") is not None:
+                        expected_uid = int(sess_data["user_id"])
+                        local_uid = _hydrate_user_from_snapshot(self._cipher, snapshot_tok, expected_uid)
+                        if local_uid is not None and local_uid != expected_uid:
+                            sess_data["user_id"] = local_uid
+                            remapped_session_cookie = self._serializer.dumps(sess_data)
+                            inbound_cookie = remapped_session_cookie
+                except Exception:
+                    pass
+
+            if inbound_cookie:
+                _inject_session_cookie(environ, self._cookie_name, inbound_cookie)
 
         # Inbound: restore OAuth state/nonce/PKCE verifier from encrypted state param.
         cb_match = _OAUTH_CALLBACK_RE.match(path)
@@ -316,12 +519,24 @@ class _AzureSessionBridgeMiddleware:
 
         set_cookies = [v for k, v in headers if k.lower() == "set-cookie"]
         found_cookie, session_val = _extract_session_cookie_value(set_cookies, self._cookie_name)
+        sealed_outbound = ""
 
         if found_cookie:
             if session_val:
-                headers.append((SESSION_HEADER_NAME, session_val))
-            else:
+                sealed_outbound = self._seal_session_value(session_val)
+                headers.append((SESSION_HEADER_NAME, sealed_outbound))
+            elif is_explicit_logout and 200 <= status_code < 300:
                 headers.append((SESSION_CLEAR_HEADER_NAME, "1"))
+        elif is_explicit_logout and 200 <= status_code < 300:
+            headers.append((SESSION_CLEAR_HEADER_NAME, "1"))
+        elif remapped_session_cookie and 200 <= status_code < 300:
+            sealed_outbound = self._seal_session_value(remapped_session_cookie)
+            headers.append((SESSION_HEADER_NAME, sealed_outbound))
+        elif inbound_cookie and not inbound_had_snapshot and 200 <= status_code < 300:
+            # Silently upgrade pre-fix browser sessions once they touch a worker that has the user row.
+            upgraded = self._seal_session_value(inbound_cookie)
+            if SESSION_SNAPSHOT_SEP in upgraded:
+                headers.append((SESSION_HEADER_NAME, upgraded))
 
         # Outbound on OAuth start: seal Flask's oauth_<provider> session into encrypted state param.
         start_match = _OAUTH_START_RE.match(path)
@@ -352,13 +567,14 @@ class _AzureSessionBridgeMiddleware:
             except Exception:
                 logging.exception("Failed to encrypt outbound OAuth state for %s.", provider)
 
-        # Outbound on OAuth callback redirect back to our frontend: deliver session via URL fragment.
+        # Outbound on OAuth callback redirect back to our frontend: deliver sealed session via URL fragment.
         if cb_match and status_code in (301, 302, 303, 307, 308) and found_cookie and session_val:
+            frag_session = sealed_outbound or self._seal_session_value(session_val)
             new_headers = []
             for k, v in headers:
                 if k.lower() == "location" and v.startswith(FRONTEND_ORIGIN):
                     base_loc = v.split("#", 1)[0]
-                    v = f"{base_loc}#sg_session={session_val}"
+                    v = f"{base_loc}#sg_session={frag_session}"
                 new_headers.append((k, v))
             headers = new_headers
 
