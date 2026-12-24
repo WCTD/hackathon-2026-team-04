@@ -23,11 +23,40 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Bundle Flask backend and database into api
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - name: Bundle Flask backend and pre-seeded database into api
         run: |
           rm -rf api/backend api/database
           cp -r backend api/backend
           cp -r database api/database
+          rm -rf api/backend/__pycache__
+          python -m pip install --quiet tzdata==2024.2
+          SCHOLARGO_DATABASE="$PWD/api/database/scholargo_seed.db" python - <<'PY'
+          import os
+          import runpy
+          import sys
+
+          backend_dir = os.path.abspath("api/backend")
+          sys.path.insert(0, backend_dir)
+
+          from import_catalogue import DEFAULT_CATALOGUE_PATH, import_catalogue
+          from update_database import migrate
+
+          db_path = os.environ["SCHOLARGO_DATABASE"]
+          migrate(create_backup=False)
+          report = import_catalogue(
+              catalogue_path=DEFAULT_CATALOGUE_PATH,
+              db_path=db_path,
+              dry_run=False,
+              create_backup=False,
+          )
+          if report.get("rejected"):
+              raise RuntimeError(f"Rejected catalogue records: {report['rejected']}")
+          runpy.run_path(os.path.join(backend_dir, "seed.py"), run_name="__main__")
+          print("Pre-seeded database ready:", db_path)
+          PY
           rm -rf api/backend/__pycache__
       - uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
         with:
