@@ -1,14 +1,21 @@
+import base64
+import hashlib
 import json
 import logging
 import os
+import re
 import runpy
 import shutil
+import sqlite3
 import sys
 import tempfile
+import time
+from http.cookies import SimpleCookie
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import azure.functions as func
+from cryptography.fernet import Fernet, InvalidToken
 
 API_DIR = Path(__file__).resolve().parent
 BACKEND_DIR = API_DIR / "backend"
@@ -16,6 +23,13 @@ RUNTIME_CONFIG_PATH = API_DIR / "runtime_config.json"
 SEED_DB_PATH = API_DIR / "database" / "scholargo_seed.db"
 DEFAULT_RUNTIME_DB = "/tmp/scholargo.db"
 DEFAULT_SITE_ORIGIN = "https://ashy-rock-0e2c7060f.8.azurestaticapps.net"
+
+SESSION_HEADER_NAME = "X-ScholarGo-Session"
+SESSION_CLEAR_HEADER_NAME = "X-ScholarGo-Session-Clear"
+OAUTH_STATE_PREFIX = "sg1."
+OAUTH_STATE_TTL_SECONDS = 600
+_OAUTH_START_RE = re.compile(r"^/api/auth/(google|github|discord)/start$")
+_OAUTH_CALLBACK_RE = re.compile(r"^/api/auth/(google|github|discord)/callback$")
 
 
 def _load_bundled_runtime_config() -> None:
@@ -107,12 +121,8 @@ _bootstrap_database_file(RUNTIME_DB_PATH)
 
 from app import app as flask_app  # noqa: E402
 
-# azure-functions-python-worker serializes an absent cookie domain ("") as
-# NullableString(""), causing Azure SWA to reject/strip Set-Cookie headers.
-# Explicitly pin SESSION_COOKIE_DOMAIN to the site hostname when deployed.
-_cookie_host = urlsplit(
-    os.environ.get("SCHOLARGO_FRONTEND_ORIGIN", DEFAULT_SITE_ORIGIN)
-).hostname
+FRONTEND_ORIGIN = os.environ.get("SCHOLARGO_FRONTEND_ORIGIN", DEFAULT_SITE_ORIGIN).rstrip("/")
+_cookie_host = urlsplit(FRONTEND_ORIGIN).hostname
 if _cookie_host and _cookie_host not in ("localhost", "127.0.0.1"):
     flask_app.config["SESSION_COOKIE_DOMAIN"] = _cookie_host
     flask_app.config["SESSION_COOKIE_PATH"] = "/"
@@ -155,6 +165,209 @@ except Exception:
     logging.exception("ScholarGO automatic database seeding failed.")
 
 
+def _state_cipher() -> Fernet:
+    raw_key = str(flask_app.secret_key or "").encode("utf-8")
+    digest = hashlib.sha256(b"scholargo-azure-oauth-state|" + raw_key).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def _mark_oauth_state_used(token: str) -> bool:
+    """Atomically record OAuth state hash in SQLite; return False if already consumed."""
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    now = int(time.time())
+    try:
+        conn = sqlite3.connect(RUNTIME_DB_PATH, timeout=10.0)
+        try:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS _azure_used_oauth_states ("
+                "state_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL)"
+            )
+            conn.execute("DELETE FROM _azure_used_oauth_states WHERE expires_at < ?", (now,))
+            cur = conn.execute(
+                "INSERT OR IGNORE INTO _azure_used_oauth_states (state_hash, expires_at) VALUES (?, ?)",
+                (token_hash, now + OAUTH_STATE_TTL_SECONDS + 60),
+            )
+            conn.commit()
+            return cur.rowcount == 1
+        finally:
+            conn.close()
+    except Exception:
+        logging.exception("OAuth replay-check table unavailable.")
+        return True
+
+
+def _extract_session_cookie_value(set_cookie_values: list[str], cookie_name: str) -> tuple[bool, str]:
+    """Return (found, value) for cookie_name from outgoing Set-Cookie header strings."""
+    found = False
+    value = ""
+    for raw in set_cookie_values:
+        parsed = SimpleCookie()
+        try:
+            parsed.load(raw)
+        except Exception:
+            continue
+        if cookie_name in parsed:
+            found = True
+            value = parsed[cookie_name].value
+    return found, value
+
+
+def _inject_session_cookie(environ: dict, cookie_name: str, session_val: str) -> None:
+    existing = (environ.get("HTTP_COOKIE") or "").strip()
+    parts = [p.strip() for p in existing.split(";") if p.strip() and not p.strip().startswith(f"{cookie_name}=")]
+    parts.append(f"{cookie_name}={session_val}")
+    environ["HTTP_COOKIE"] = "; ".join(parts)
+
+
+def _rewrite_query_param(url_or_qs: str, param_name: str, new_value: str, is_full_url: bool) -> str:
+    if is_full_url:
+        split = urlsplit(url_or_qs)
+        params = [(k, new_value if k == param_name else v) for k, v in parse_qsl(split.query, keep_blank_values=True)]
+        return urlunsplit((split.scheme, split.netloc, split.path, urlencode(params), split.fragment))
+    params = [(k, new_value if k == param_name else v) for k, v in parse_qsl(url_or_qs, keep_blank_values=True)]
+    return urlencode(params)
+
+
+class _AzureSessionBridgeMiddleware:
+    """Bridges Flask signed sessions across Azure SWA when Set-Cookie is stripped.
+
+    - Mirrors Flask's signed session cookie via X-ScholarGo-Session header (same
+      HMAC-signed payload validated by Flask's own session serializer and CSRF).
+    - Seals OAuth pending state (state, nonce, PKCE verifier) in a Fernet-encrypted
+      state parameter so Google/GitHub/Discord logins succeed without Set-Cookie.
+    - Passes the newly signed session back via URL fragment (#sg_session=...) on
+      OAuth completion redirects to the frontend (never sent to servers/logs).
+    """
+
+    def __init__(self, wsgi_app):
+        self._app = wsgi_app
+        self._cookie_name = flask_app.config.get("SESSION_COOKIE_NAME", "session")
+        self._serializer = flask_app.session_interface.get_signing_serializer(flask_app)
+        self._cipher = _state_cipher()
+
+    def _has_cookie(self, environ: dict) -> bool:
+        raw = environ.get("HTTP_COOKIE") or ""
+        return any(p.strip().startswith(f"{self._cookie_name}=") for p in raw.split(";"))
+
+    def _handle_oauth_callback_inbound(self, environ: dict, provider: str) -> None:
+        qs = environ.get("QUERY_STRING") or ""
+        params = dict(parse_qsl(qs, keep_blank_values=True))
+        state_val = params.get("state") or ""
+        if not state_val.startswith(OAUTH_STATE_PREFIX):
+            return
+        token = state_val[len(OAUTH_STATE_PREFIX):]
+        try:
+            decrypted = json.loads(
+                self._cipher.decrypt(token.encode("ascii"), ttl=OAUTH_STATE_TTL_SECONDS).decode("utf-8")
+            )
+            if not isinstance(decrypted, dict) or decrypted.get("p") != provider:
+                return
+            if not _mark_oauth_state_used(token):
+                logging.warning("Rejected replayed OAuth state token for %s.", provider)
+                return
+            orig_state = str(decrypted["s"])
+            restored_session = {
+                f"oauth_{provider}": {
+                    "state": orig_state,
+                    "nonce": decrypted.get("n", ""),
+                    "code_verifier": decrypted.get("v", ""),
+                    "expires_at": float(time.time() + 120),
+                    "next": decrypted.get("x", "/pages/account.html"),
+                    "origin": decrypted.get("o", "/pages/login.html"),
+                    "mode": decrypted.get("m", "auth"),
+                }
+            }
+            if decrypted.get("u"):
+                restored_session["user_id"] = decrypted["u"]
+            signed_cookie = self._serializer.dumps(restored_session)
+            _inject_session_cookie(environ, self._cookie_name, signed_cookie)
+            environ["QUERY_STRING"] = _rewrite_query_param(qs, "state", orig_state, is_full_url=False)
+        except InvalidToken:
+            logging.warning("Invalid or expired encrypted OAuth state for %s.", provider)
+        except Exception:
+            logging.exception("Failed to restore encrypted OAuth state for %s.", provider)
+
+    def __call__(self, environ: dict, start_response):
+        path = environ.get("PATH_INFO") or ""
+
+        # Inbound: restore Flask session cookie from X-ScholarGo-Session header when cookie absent.
+        header_session = (environ.get("HTTP_X_SCHOLARGO_SESSION") or "").strip()
+        if header_session and not self._has_cookie(environ):
+            _inject_session_cookie(environ, self._cookie_name, header_session)
+
+        # Inbound: restore OAuth state/nonce/PKCE verifier from encrypted state param.
+        cb_match = _OAUTH_CALLBACK_RE.match(path)
+        if cb_match:
+            self._handle_oauth_callback_inbound(environ, cb_match.group(1))
+
+        captured: dict = {"status": "200 OK", "headers": []}
+
+        def _capturing_start_response(status, response_headers, exc_info=None):
+            captured["status"] = status
+            captured["headers"] = list(response_headers)
+            if exc_info:
+                return start_response(status, response_headers, exc_info)
+            return lambda _data: None
+
+        chunks = list(self._app(environ, _capturing_start_response))
+        status_str = captured["status"]
+        headers = captured["headers"]
+        status_code = int(status_str.split(" ", 1)[0]) if status_str else 200
+
+        set_cookies = [v for k, v in headers if k.lower() == "set-cookie"]
+        found_cookie, session_val = _extract_session_cookie_value(set_cookies, self._cookie_name)
+
+        if found_cookie:
+            if session_val:
+                headers.append((SESSION_HEADER_NAME, session_val))
+            else:
+                headers.append((SESSION_CLEAR_HEADER_NAME, "1"))
+
+        # Outbound on OAuth start: seal Flask's oauth_<provider> session into encrypted state param.
+        start_match = _OAUTH_START_RE.match(path)
+        if start_match and status_code in (301, 302, 303, 307, 308) and found_cookie and session_val:
+            provider = start_match.group(1)
+            try:
+                sess_data = self._serializer.loads(session_val)
+                oauth_data = sess_data.get(f"oauth_{provider}") if isinstance(sess_data, dict) else None
+                if isinstance(oauth_data, dict) and oauth_data.get("state"):
+                    compact = {
+                        "p": provider,
+                        "s": oauth_data["state"],
+                        "n": oauth_data.get("nonce", ""),
+                        "v": oauth_data.get("code_verifier", ""),
+                        "x": oauth_data.get("next", "/pages/account.html"),
+                        "o": oauth_data.get("origin", "/pages/login.html"),
+                        "m": oauth_data.get("mode", "auth"),
+                    }
+                    if isinstance(sess_data, dict) and sess_data.get("user_id"):
+                        compact["u"] = sess_data["user_id"]
+                    sealed = OAUTH_STATE_PREFIX + self._cipher.encrypt(
+                        json.dumps(compact, separators=(",", ":")).encode("utf-8")
+                    ).decode("ascii")
+                    headers = [
+                        (k, _rewrite_query_param(v, "state", sealed, is_full_url=True) if k.lower() == "location" else v)
+                        for k, v in headers
+                    ]
+            except Exception:
+                logging.exception("Failed to encrypt outbound OAuth state for %s.", provider)
+
+        # Outbound on OAuth callback redirect back to our frontend: deliver session via URL fragment.
+        if cb_match and status_code in (301, 302, 303, 307, 308) and found_cookie and session_val:
+            new_headers = []
+            for k, v in headers:
+                if k.lower() == "location" and v.startswith(FRONTEND_ORIGIN):
+                    base_loc = v.split("#", 1)[0]
+                    v = f"{base_loc}#sg_session={session_val}"
+                new_headers.append((k, v))
+            headers = new_headers
+
+        headers.append(("X-ScholarGo-Cookie-Count", str(len(set_cookies))))
+        start_response(status_str, headers)
+        return chunks
+
+
+_bridged_wsgi_app = _AzureSessionBridgeMiddleware(flask_app.wsgi_app)
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
 
@@ -166,11 +379,4 @@ def flask_proxy(
     req: func.HttpRequest,
     context: func.Context,
 ) -> func.HttpResponse:
-    response = func.WsgiMiddleware(flask_app.wsgi_app).handle(req, context)
-    cookie_list = (
-        response.headers.get_all("Set-Cookie")
-        if hasattr(response.headers, "get_all")
-        else []
-    )
-    response.headers["X-ScholarGo-Cookie-Count"] = str(len(cookie_list))
-    return response
+    return func.WsgiMiddleware(_bridged_wsgi_app).handle(req, context)
