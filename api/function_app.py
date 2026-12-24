@@ -6,6 +6,7 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import azure.functions as func
 
@@ -106,6 +107,16 @@ _bootstrap_database_file(RUNTIME_DB_PATH)
 
 from app import app as flask_app  # noqa: E402
 
+# azure-functions-python-worker serializes an absent cookie domain ("") as
+# NullableString(""), causing Azure SWA to reject/strip Set-Cookie headers.
+# Explicitly pin SESSION_COOKIE_DOMAIN to the site hostname when deployed.
+_cookie_host = urlsplit(
+    os.environ.get("SCHOLARGO_FRONTEND_ORIGIN", DEFAULT_SITE_ORIGIN)
+).hostname
+if _cookie_host and _cookie_host not in ("localhost", "127.0.0.1"):
+    flask_app.config["SESSION_COOKIE_DOMAIN"] = _cookie_host
+    flask_app.config["SESSION_COOKIE_PATH"] = "/"
+
 
 def _seed_if_empty() -> None:
     """Fallback seeder when no pre-seeded DB bundle is present."""
@@ -155,4 +166,11 @@ def flask_proxy(
     req: func.HttpRequest,
     context: func.Context,
 ) -> func.HttpResponse:
-    return func.WsgiMiddleware(flask_app.wsgi_app).handle(req, context)
+    response = func.WsgiMiddleware(flask_app.wsgi_app).handle(req, context)
+    cookie_list = (
+        response.headers.get_all("Set-Cookie")
+        if hasattr(response.headers, "get_all")
+        else []
+    )
+    response.headers["X-ScholarGo-Cookie-Count"] = str(len(cookie_list))
+    return response
