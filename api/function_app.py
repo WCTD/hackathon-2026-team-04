@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 import runpy
@@ -10,9 +11,34 @@ import azure.functions as func
 
 API_DIR = Path(__file__).resolve().parent
 BACKEND_DIR = API_DIR / "backend"
+RUNTIME_CONFIG_PATH = API_DIR / "runtime_config.json"
 SEED_DB_PATH = API_DIR / "database" / "scholargo_seed.db"
 DEFAULT_RUNTIME_DB = "/tmp/scholargo.db"
 DEFAULT_SITE_ORIGIN = "https://ashy-rock-0e2c7060f.8.azurestaticapps.net"
+
+
+def _load_bundled_runtime_config() -> None:
+    """Load CI-bundled config from GitHub Secrets without overriding Azure App Settings."""
+    if not RUNTIME_CONFIG_PATH.exists():
+        return
+    try:
+        data = json.loads(RUNTIME_CONFIG_PATH.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return
+        loaded = 0
+        for key, value in data.items():
+            if not isinstance(key, str) or not isinstance(value, str):
+                continue
+            cleaned = value.strip()
+            if cleaned and not os.environ.get(key):
+                os.environ[key] = cleaned
+                loaded += 1
+        logging.info("Loaded %d runtime config value(s) from runtime_config.json.", loaded)
+    except Exception:
+        logging.exception("Failed to read bundled runtime_config.json.")
+
+
+_load_bundled_runtime_config()
 
 for entry in (str(BACKEND_DIR), str(API_DIR)):
     if entry not in sys.path:
@@ -47,7 +73,7 @@ def _resolve_writable_db_path() -> str:
 
 RUNTIME_DB_PATH = _resolve_writable_db_path()
 os.environ["SCHOLARGO_DATABASE"] = RUNTIME_DB_PATH
-os.environ.setdefault("SCHOLARGO_SERVE_FRONTEND", "0")
+os.environ["SCHOLARGO_SERVE_FRONTEND"] = "0"
 os.environ.setdefault("SCHOLARGO_TRUST_PROXY", "1")
 os.environ.setdefault("SCHOLARGO_TRUST_PROXY_HOPS", "1")
 os.environ.setdefault("SCHOLARGO_COOKIE_SECURE", "1")
