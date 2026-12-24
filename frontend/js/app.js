@@ -25,7 +25,75 @@
     }
 
     const COMPARE_STORAGE_KEY = "scholargo_compare_ids";
+    const SESSION_STORAGE_KEY = "scholargo_session_token";
+    const SESSION_HEADER_NAME = "X-ScholarGo-Session";
+    const SESSION_CLEAR_HEADER_NAME = "X-ScholarGo-Session-Clear";
     const MAX_COMPARE_ITEMS = 4;
+
+    let memorySessionToken = "";
+
+    function getStoredSessionToken() {
+        try {
+            const stored = window.localStorage.getItem(SESSION_STORAGE_KEY) || "";
+            memorySessionToken = stored;
+            return stored;
+        } catch {
+            return memorySessionToken;
+        }
+    }
+
+    function setStoredSessionToken(token) {
+        const clean = typeof token === "string" ? token.trim() : "";
+        memorySessionToken = clean;
+        try {
+            if (clean) {
+                window.localStorage.setItem(SESSION_STORAGE_KEY, clean);
+            } else {
+                window.localStorage.removeItem(SESSION_STORAGE_KEY);
+            }
+        } catch {
+            // Storage blocked in private contexts; memorySessionToken covers this page session
+        }
+    }
+
+    function syncSessionFromResponse(resp) {
+        if (!resp || !resp.headers) return;
+        if (resp.headers.get(SESSION_CLEAR_HEADER_NAME) === "1") {
+            setStoredSessionToken("");
+            return;
+        }
+        const tok = (resp.headers.get(SESSION_HEADER_NAME) || "").trim();
+        if (tok) {
+            setStoredSessionToken(tok);
+        }
+    }
+
+    function attachSessionHeader(headers) {
+        const tok = getStoredSessionToken();
+        if (tok) {
+            headers[SESSION_HEADER_NAME] = tok;
+        }
+        return headers;
+    }
+
+    (function captureOAuthSessionFragment() {
+        const rawHash = window.location.hash || "";
+        if (!rawHash || !rawHash.includes("sg_session=")) return;
+        const params = new URLSearchParams(rawHash.slice(1));
+        if (!params.has("sg_session")) return;
+        const tok = (params.get("sg_session") || "").trim();
+        if (tok) {
+            setStoredSessionToken(tok);
+        }
+        params.delete("sg_session");
+        const remaining = params.toString();
+        const cleanUrl = `${window.location.pathname}${window.location.search}${remaining ? `#${remaining}` : ""}`;
+        try {
+            window.history.replaceState(null, "", cleanUrl);
+        } catch {
+            // Ignore history restrictions
+        }
+    })();
 
     const PRIMARY_NAV_ITEMS = [
         { file: "index.html", label: "Home" },
@@ -279,9 +347,11 @@
             try {
                 const resp = await fetch(`${config.API_BASE}/csrf-token`, {
                     method: "GET",
+                    headers: attachSessionHeader({}),
                     credentials: "include"
                 });
                 const data = await resp.json().catch(() => ({}));
+                syncSessionFromResponse(resp);
                 if (resp.ok && data.csrf_token) {
                     csrfToken = data.csrf_token;
                     return csrfToken;
@@ -307,7 +377,9 @@
         const url = resolveApiUrl(pathOrUrl);
         const method = String(options.method || "GET").toUpperCase();
         const isMutating = ["POST", "PUT", "PATCH", "DELETE"].includes(method);
-        const headers = Object.assign({}, options.headers || {});
+        const headers = (typeof Headers !== "undefined" && options.headers instanceof Headers)
+            ? Object.fromEntries(options.headers.entries())
+            : Object.assign({}, options.headers || {});
 
         let body = options.body;
         if (body !== undefined && body !== null && typeof body === "object" && !(body instanceof FormData)) {
@@ -325,6 +397,7 @@
                 const tok = await fetchCsrfToken(forceRefreshCsrf);
                 if (tok) reqHeaders["X-CSRF-Token"] = tok;
             }
+            attachSessionHeader(reqHeaders);
             return Object.assign({}, options, {
                 method,
                 headers: reqHeaders,
@@ -334,10 +407,12 @@
         };
 
         let response = await fetch(url, await buildInit(false));
+        syncSessionFromResponse(response);
         if (isMutating && response.status === 403) {
             const cloneData = await response.clone().json().catch(() => ({}));
             if (String(cloneData.message || "").toLowerCase().includes("csrf")) {
                 response = await fetch(url, await buildInit(true));
+                syncSessionFromResponse(response);
             }
         }
         return response;
@@ -548,8 +623,10 @@
         try {
             const resp = await fetch(`${config.API_BASE}/reminders`, {
                 method: "GET",
+                headers: attachSessionHeader({}),
                 credentials: "include"
             });
+            syncSessionFromResponse(resp);
             if (!resp.ok) return;
             const data = await resp.json();
             cachedDueCount = Number(data.due_count || 0);
@@ -564,9 +641,11 @@
         try {
             const response = await fetch(`${config.API_BASE}/me`, {
                 method: "GET",
+                headers: attachSessionHeader({}),
                 credentials: "include"
             });
             const data = await response.json().catch(() => ({}));
+            syncSessionFromResponse(response);
             if (data.csrf_token) {
                 csrfToken = data.csrf_token;
             }
@@ -603,6 +682,7 @@
             if (!response.ok) {
                 throw new Error("Logout failed.");
             }
+            setStoredSessionToken("");
             csrfToken = null;
             currentUser = null;
             authStatus = "unauthenticated";
@@ -1141,7 +1221,10 @@
         const accountSlot = ensureSharedHeaderStructure();
         ensureSharedFooterLogo();
         renderAccountSlot(accountSlot);
-        initAuth();
-        fetchCsrfToken();
+        initAuth().then(() => {
+            if (!csrfToken) {
+                fetchCsrfToken();
+            }
+        });
     });
 })();
